@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 # Author:           Kody Knight
 # Major:            Computer Science
@@ -44,22 +44,25 @@ def signal_handler(Sig, Frame):
 # Description:      To handle the server request from the client using multithreading / forking
 # Parameters:       SIG: keybaord interupt, frame: the defined function
 # Return value      NA
-def Connection(Client, Word):
+def Connection(Client):
     try:
-        Start = struct.pack('>I',5)+"BEGIN"
+        Start = "BEGIN"
         print("Sending \"BEGIN\"")
-        Client.sendall(Start[2:])
+        Client.sendall(Start)
+        connected = True
+        while connected:
+            ParseREPLInput()
         Number = Client.recv(4)
         # cite: https://docs.python.org/3/library/struct.html
         Number = struct.unpack(">I",Number)[0]
         print("Received "+str(Number))
 
-        for x in range(Number):
+        """for x in range(Number):
             String = Word[random.randint(0,len(Word)-1)]
             print("Sending string "+str(x+1)+": "+str(String))
             #cite: https://docs.python.org/3/library/struct.html
             Send_Data = struct.pack('>H',len(String))+String
-            Client.sendall(Send_Data)
+            Client.sendall(Send_Data)"""
 
         print("Waiting for client to close its write end")
 
@@ -85,16 +88,6 @@ def Connection(Client, Word):
 def main():
     signal.signal(signal.SIGINT, signal_handler)
     Args = Parse()
-    Word = []
-    try:
-        with open(Args.f,'r') as file:
-            for line in file:
-                Word.append(line[:len(line)-1])
-
-    except IOError as e:
-        print("Error reading file: " + str(e))
-        exit()
-
     try:
         Sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
@@ -108,7 +101,7 @@ def main():
     except:
         print("Socket Binding Failed")
         exit()
-    
+    print("Here")
     Sock.listen(5)
 
     while True:
