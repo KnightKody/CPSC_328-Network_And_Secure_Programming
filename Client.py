@@ -2,13 +2,13 @@
 
 # Author:           Kody Knight
 # Major:            Computer Science
-# Creation Date:    11/7/2024
-# Due Date:         11/8/2024
+# Creation Date:    11/20/2024
+# Due Date:         12/2/2024
 # Course:           CPSC328
 # Prof Name:        Dr. Schwesin
-# Assignment:       #5
+# Assignment:       #7
 # Filename:         main.py
-# Purpose:          To design a client that sends and recives strings in big edien form numbers
+# Purpose:          
 
 import argparse
 import struct
@@ -34,9 +34,15 @@ def Parse():
 
 def Get_Data(Client):
     Data = ""
+    Data_Frag = (Client.recv(4)).decode()
+    Data_Frag = (Client.recv(int(Data_Frag))).decode()
+    return Data_Frag
+
+    
     while(True):
-        Data_Frag = Client.recv(BUFFER_SIZE).decode()
-        if(Data_Frag == ""):
+        Data_Frag = (Client.recv(BUFFER_SIZE)).decode()
+        print(Data_Frag)
+        if Data_Frag.endswith("\r\n"):
             break
         Data += Data_Frag
     return Data
@@ -53,10 +59,12 @@ def Connection(args):
         print("Socket Failed to connect:",e)
         Sock.close()
         exit()
+    print("Connected Succefully")
     
     B_Flag = False
     while(True):
         Data = Get_Data(Sock)
+        print(Data)
         if(Data.upper() == "BEGIN" and B_Flag == False):
             print("BEGIN Recived")
             B_Flag = True
