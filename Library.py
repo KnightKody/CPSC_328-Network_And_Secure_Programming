@@ -1,1 +1,159 @@
-gfstfdgkugy
+#!/usr/bin/env python3
+
+#####################################################################################
+#   Author:         Justin Allen
+#   Major:          Computer Science
+#   Creation Date:  November 26, 2024
+#   Due Date:       December 12 , 2024
+#   Course:         CPSC 328
+#   Professor:      Schwesinger
+#   Filename:       Library.py
+#   Purpose:        
+#       Provides utility functions and abstractions for the client and server to 
+#       streamline operations, such as socket communication, file management, 
+#       and secure directory handling. Designed to facilitate modular implementation 
+#       for the file server and client applications.
+#####################################################################################
+
+import os
+import json
+import struct
+
+BUFFER_SIZE = 4096  # Buffer size for socket communication
+
+#####################################################################################
+#   Function:       serialize
+#   Description:    Serializes a Python object to JSON format and encodes it to bytes.
+#
+#   Parameters:     data: The Python object to serialize.
+#
+#   Return Value:   Bytes representation of the serialized data.
+#####################################################################################
+def serialize(data):
+    return json.dumps(data).encode()
+
+#####################################################################################
+#   Function:       deserialize
+#   Description:    Decodes bytes to a Python object from JSON format.
+#
+#   Parameters:     data: The bytes to deserialize.
+#
+#   Return Value:   Python object deserialized from the bytes.
+#####################################################################################
+def deserialize(data):
+    return json.loads(data.decode())
+
+#####################################################################################
+#   Function:       send_data
+#   Description:    Sends serialized data over a socket with a length prefix.
+#
+#   Parameters:     sock: The socket to send data through.
+#                   data: The Python object to send.
+#
+#   Return Value:   None
+#####################################################################################
+def send_data(sock, data):
+    serialized_data = serialize(data)
+    length = len(serialized_data)
+    sock.sendall(struct.pack(">I", length) + serialized_data)
+
+#####################################################################################
+#   Function:       receive_data
+#   Description:    Receives data from a socket. First reads the length prefix, 
+#                   then the actual data.
+#
+#   Parameters:     sock: The socket to receive data from.
+#
+#   Return Value:   The deserialized Python object received from the socket.
+#####################################################################################
+def receive_data(sock):
+    length_bytes = sock.recv(4)
+    if not length_bytes:
+        raise ConnectionError("Socket connection closed.")
+    length = struct.unpack(">I", length_bytes)[0]
+    data = sock.recv(length)
+    return deserialize(data)
+
+#####################################################################################
+#   Function:       secure_path
+#   Description:    Resolves a target path relative to a base directory and ensures 
+#                   it doesn't escape the allowed directory tree.
+#
+#   Parameters:     base_dir: The base directory to restrict to.
+#                   target_path: The target path to resolve.
+#
+#   Return Value:   The resolved absolute path if secure.
+#####################################################################################
+def secure_path(base_dir, target_path):
+    resolved_path = os.path.abspath(os.path.join(base_dir, target_path))
+    if not resolved_path.startswith(os.path.abspath(base_dir)):
+        raise PermissionError("Attempt to access a restricted path.")
+    return resolved_path
+
+#####################################################################################
+#   Function:       list_directory
+#   Description:    Lists the contents of a directory.
+#
+#   Parameters:     path: The directory path.
+#
+#   Return Value:   A list of file and directory names in the specified path.
+#####################################################################################
+def list_directory(path):
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Directory not found: {path}")
+    return os.listdir(path)
+
+#####################################################################################
+#   Function:       read_file
+#   Description:    Reads the contents of a file.
+#
+#   Parameters:     path: The file path.
+#
+#   Return Value:   The contents of the file as bytes.
+#####################################################################################
+def read_file(path):
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"File not found: {path}")
+    with open(path, 'rb') as file:
+        return file.read()
+
+#####################################################################################
+#   Function:       write_file
+#   Description:    Writes data to a file.
+#
+#   Parameters:     path: The file path.
+#                   data: The data to write.
+#
+#   Return Value:   None
+#####################################################################################
+def write_file(path, data):
+    with open(path, 'wb') as file:
+        file.write(data)
+
+#####################################################################################
+#   Function:       create_directory
+#   Description:    Creates a directory if it does not exist.
+#
+#   Parameters:     path: The directory path to create.
+#
+#   Return Value:   None
+#####################################################################################
+def create_directory(path):
+    os.makedirs(path, exist_ok=True)
+
+#####################################################################################
+#   Function:       change_directory
+#   Description:    Changes the current directory for a session, ensuring it remains 
+#                   within the base directory.
+#
+#   Parameters:     base_dir: The base directory to restrict to.
+#                   target_path: The target directory to change to.
+#
+#   Return Value:   The new current directory.
+#####################################################################################
+def change_directory(base_dir, target_path):
+    resolved_path = secure_path(base_dir, target_path)
+    if not os.path.exists(resolved_path):
+        raise FileNotFoundError(f"Directory not found: {target_path}")
+    os.chdir(resolved_path)
+    return os.getcwd()
