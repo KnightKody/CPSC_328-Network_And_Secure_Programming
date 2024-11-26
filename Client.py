@@ -2,13 +2,13 @@
 
 # Author:           Kody Knight
 # Major:            Computer Science
-# Creation Date:    11/7/2024
-# Due Date:         11/8/2024
+# Creation Date:    11/20/2024
+# Due Date:         12/2/2024
 # Course:           CPSC328
 # Prof Name:        Dr. Schwesin
-# Assignment:       #5
+# Assignment:       #7
 # Filename:         main.py
-# Purpose:          To design a client that sends and recives strings in big edien form numbers
+# Purpose:          
 
 import argparse
 import struct
