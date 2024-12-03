@@ -50,7 +50,7 @@ def handle_client(client_socket, client_address):
             request = client_socket.recv(1024).decode('utf-8')
             if not request:
                 break
-            response = process_command(request.strip())
+            response = process_command(request.strip()) + "\r\n"
             client_socket.send(response.encode('utf-8'))
         except Exception as e:
             print("[SERVER] Error with client ", client_address, ":", e)
@@ -60,18 +60,27 @@ def handle_client(client_socket, client_address):
 
 # Process client commands
 def process_command(command):
-    global base_directory
+    #global base_directory
     try:
         args = command.split()
         cmd = args[0]
         if cmd == "ls":
             path = args[1] if len(args) > 1 else "."
             full_path = (Path(base_directory) / path).resolve()
+            print(full_path)
             if base_directory not in str(full_path):
                 return "Access denied."
             if os.path.isdir(full_path):
                 return "\n".join(os.listdir(full_path))
             return "Not a directory."
+        elif cmd == "cd":
+            path = args[1] if len(args) > 1 else "."
+            full_path = (Path(base_directory) / path).resolve()
+            if base_directory not in str(full_path):
+                return "Access denied."
+            if os.path.isdir(full_path):
+                os.chdir(path)
+                return "Changed directory."
         elif cmd == "pwd":
             return str(base_directory)
         elif cmd == "mkdir":
@@ -79,14 +88,14 @@ def process_command(command):
             full_path = (Path(base_directory) / path).resolve()
             if base_directory not in str(full_path):
                 return "Access denied."
-            os.makedirs(full_path, exist_ok=True)
+            os.mkdir(path, exist_ok=True)
             return "Directory created."
         elif cmd == "exit":
-            return "Goodbye!"
+            return "Goodbye."
         else:
             return "Unknown command: " + cmd
     except Exception as e:
-        return "Error: " + e
+        return e
 
 def main():
     global base_directory
@@ -96,6 +105,7 @@ def main():
 
     port = int(sys.argv[2])
     base_directory = Path(sys.argv[4]).resolve()
+    print(base_directory)
 
     if not os.path.isdir(base_directory):
         print("Error: ", base_directory, " is not a valid directory.")
