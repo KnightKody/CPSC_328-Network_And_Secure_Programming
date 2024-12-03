@@ -1,7 +1,7 @@
 #!/usr/bin/env python3    
 
 import argparse
-import struct
+import library.py
 import socket
 
 # Buffer to handle the start and end request
@@ -52,7 +52,7 @@ def Connection(args):
     command = "start"
     while(command.lower() != "exit"):
         command = input()
-        if(command.isValid()):
+        if(command.ErrorChecking()):
             Sock.sendall(command.encode())
             Data = Get_Data(Sock)
         else:
