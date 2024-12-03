@@ -21,13 +21,6 @@ import struct
 
 BUFFER_SIZE = 4096  # Buffer size for socket communication
 
-#def ErrorChecking(data):
-#    data = data[:data.find(" ")]
-#    match data:
-#        case "exit":
-#            return True
-#        case ""
-    
 #####################################################################################
 #   Function:       ErrorChecking
 #   Description:    Validates whether the incoming string starts with a valid command.
@@ -35,6 +28,10 @@ BUFFER_SIZE = 4096  # Buffer size for socket communication
 #   Parameters:     data: The string to validate.
 #
 #   Return Value:   True if the string starts with a valid command, otherwise False.
+#
+#   Citation:       General string handling and command parsing approach inspired by
+#                   Python string operations documentation:
+#                   https://docs.python.org/3/library/stdtypes.html#string-methods
 #####################################################################################
 def ErrorChecking(data):
     # Extract the first word before any space
@@ -67,7 +64,6 @@ def ErrorChecking(data):
         # If no valid command is matched, return False
         return False
 
-
 #####################################################################################
 #   Function:       serialize
 #   Description:    Serializes a Python object to JSON format and encodes it to bytes.
@@ -75,6 +71,9 @@ def ErrorChecking(data):
 #   Parameters:     data: The Python object to serialize.
 #
 #   Return Value:   Bytes representation of the serialized data.
+#
+#   Citation:       Inspired by Python's JSON module documentation:
+#                   https://docs.python.org/3/library/json.html
 #####################################################################################
 def serialize(data):
     return json.dumps(data).encode()
@@ -86,6 +85,9 @@ def serialize(data):
 #   Parameters:     data: The bytes to deserialize.
 #
 #   Return Value:   Python object deserialized from the bytes.
+#
+#   Citation:       Inspired by Python's JSON module documentation:
+#                   https://docs.python.org/3/library/json.html
 #####################################################################################
 def deserialize(data):
     return json.loads(data.decode())
@@ -98,6 +100,10 @@ def deserialize(data):
 #                   data: The Python object to send.
 #
 #   Return Value:   None
+#
+#   Citation:       Length-prefixed messaging concept inspired by Python socket 
+#                   programming documentation:
+#                   https://docs.python.org/3/library/socket.html
 #####################################################################################
 def send_data(sock, data):
     serialized_data = serialize(data)
@@ -112,6 +118,10 @@ def send_data(sock, data):
 #   Parameters:     sock: The socket to receive data from.
 #
 #   Return Value:   The deserialized Python object received from the socket.
+#
+#   Citation:       Socket handling and struct module usage inspired by Python socket 
+#                   programming documentation:
+#                   https://docs.python.org/3/library/socket.html
 #####################################################################################
 def receive_data(sock):
     length_bytes = sock.recv(4)
@@ -130,6 +140,9 @@ def receive_data(sock):
 #                   target_path: The target path to resolve.
 #
 #   Return Value:   The resolved absolute path if secure.
+#
+#   Citation:       Path validation concept based on Python os.path module documentation:
+#                   https://docs.python.org/3/library/os.path.html
 #####################################################################################
 def secure_path(base_dir, target_path):
     resolved_path = os.path.abspath(os.path.join(base_dir, target_path))
@@ -144,6 +157,9 @@ def secure_path(base_dir, target_path):
 #   Parameters:     path: The directory path.
 #
 #   Return Value:   A list of file and directory names in the specified path.
+#
+#   Citation:       Directory listing functionality based on Python os module documentation:
+#                   https://docs.python.org/3/library/os.html
 #####################################################################################
 def list_directory(path):
     if not os.path.exists(path):
@@ -157,6 +173,9 @@ def list_directory(path):
 #   Parameters:     path: The file path.
 #
 #   Return Value:   The contents of the file as bytes.
+#
+#   Citation:       File reading techniques inspired by Python file handling documentation:
+#                   https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files
 #####################################################################################
 def read_file(path):
     if not os.path.exists(path):
@@ -172,6 +191,9 @@ def read_file(path):
 #                   data: The data to write.
 #
 #   Return Value:   None
+#
+#   Citation:       File writing techniques inspired by Python file handling documentation:
+#                   https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files
 #####################################################################################
 def write_file(path, data):
     with open(path, 'wb') as file:
@@ -184,6 +206,9 @@ def write_file(path, data):
 #   Parameters:     path: The directory path to create.
 #
 #   Return Value:   None
+#
+#   Citation:       Directory creation concept from Python os.makedirs documentation:
+#                   https://docs.python.org/3/library/os.html
 #####################################################################################
 def create_directory(path):
     os.makedirs(path, exist_ok=True)
@@ -197,6 +222,9 @@ def create_directory(path):
 #                   target_path: The target directory to change to.
 #
 #   Return Value:   The new current directory.
+#
+#   Citation:       Directory changing concept from Python os module documentation:
+#                   https://docs.python.org/3/library/os.html
 #####################################################################################
 def change_directory(base_dir, target_path):
     resolved_path = secure_path(base_dir, target_path)
