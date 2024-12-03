@@ -65,14 +65,14 @@ def process_command(command):
         args = command.split()
         cmd = args[0]
         if cmd == "ls":
-            path = args[1] if len(args) > 1 else "."
-            full_path = (Path(base_directory) / path).resolve()
-            print(full_path)
-            if base_directory not in str(full_path):
-                return "Access denied."
-            if os.path.isdir(full_path):
-                return "\n".join(os.listdir(full_path))
-            return "Not a directory."
+            files = ""
+            directories = ""
+            for item in os.listdir('.'):
+                if os.path.isdir(item):
+                    directories.append(item + " ")
+                elif os.path.isfile(item)
+                    files.append(item + " ")
+            return directories + files
         elif cmd == "cd":
             path = args[1] if len(args) > 1 else "."
             full_path = (Path(base_directory) / path).resolve()
