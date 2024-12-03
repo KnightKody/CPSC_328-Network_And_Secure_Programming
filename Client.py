@@ -1,24 +1,11 @@
-#!/usr/bin/env python3
-
-# Author:           Kody Knight
-# Major:            Computer Science
-# Creation Date:    11/20/2024
-# Due Date:         12/2/2024
-# Course:           CPSC328
-# Prof Name:        Dr. Schwesin
-# Assignment:       #7
-# Filename:         main.py
-# Purpose:          
+#!/usr/bin/env python3    
 
 import argparse
-import struct
+import Library
 import socket
 
 # Buffer to handle the start and end request
-BUFFER_SIZE = 4096
-# Buffer to handle the size of inoming words without main buffer
-BYTE_SIZE = 2
-
+BUFFER_SIZE = 64
 
 # Function name:    Parse
 # Description:      Parse the user arguments feed in by the command line
@@ -32,19 +19,21 @@ def Parse():
     args = parser.parse_args()
     return args
 
+
 def Get_Data(Client):
     Data = ""
+    '''
     Data_Frag = (Client.recv(4)).decode()
     Data_Frag = (Client.recv(int(Data_Frag))).decode()
     return Data_Frag
-
-    
+    '''
     while(True):
+        print("CHECK 1")
         Data_Frag = (Client.recv(BUFFER_SIZE)).decode()
-        print(Data_Frag)
-        if Data_Frag.endswith("\r\n"):
-            break
         Data += Data_Frag
+        if Data.endswith("\r\n"):
+            print(Data)
+            break
     return Data
 
 # Function name:    Connection
@@ -61,13 +50,16 @@ def Connection(args):
         exit()
     print("Connected Succefully")
     
-    B_Flag = False
-    while(True):
-        Data = Get_Data(Sock)
-        print(Data)
-        if(Data.upper() == "BEGIN" and B_Flag == False):
-            print("BEGIN Recived")
-            B_Flag = True
+    command = "start"
+    while(command.lower() != "exit"):
+        command = input()
+        if(Library.ErrorChecking(command)):
+            print("CHECK 2")
+            Sock.send(command.encode())
+            Data = Get_Data(Sock)
+        else:
+            print("Command Not Recognized")
+            
 
     Sock.close()
 
