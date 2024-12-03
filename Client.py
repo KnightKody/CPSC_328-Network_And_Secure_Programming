@@ -15,7 +15,7 @@ import struct
 import socket
 
 # Buffer to handle the start and end request
-BUFFER_SIZE = 4096
+BUFFER_SIZE = 64
 # Buffer to handle the size of inoming words without main buffer
 BYTE_SIZE = 2
 
@@ -33,18 +33,18 @@ def Parse():
     return args
 
 def Get_Data(Client):
+    '''
     Data = ""
     Data_Frag = (Client.recv(4)).decode()
     Data_Frag = (Client.recv(int(Data_Frag))).decode()
     return Data_Frag
-
-    
+    '''
     while(True):
         Data_Frag = (Client.recv(BUFFER_SIZE)).decode()
-        print(Data_Frag)
-        if Data_Frag.endswith("\r\n"):
-            break
         Data += Data_Frag
+        if Data.endswith("\r\n"):
+            print(Data)
+            break
     return Data
 
 # Function name:    Connection
@@ -61,13 +61,15 @@ def Connection(args):
         exit()
     print("Connected Succefully")
     
-    B_Flag = False
-    while(True):
-        Data = Get_Data(Sock)
-        print(Data)
-        if(Data.upper() == "BEGIN" and B_Flag == False):
-            print("BEGIN Recived")
-            B_Flag = True
+    command = "start"
+    while(command.lower() != "exit"):
+        command = input()
+        if(command.isValid()):
+            Sock.sendall(command.encode())
+            Data = Get_Data(Sock)
+        else:
+            print("Command Not Recognized")
+            
 
     Sock.close()
 
