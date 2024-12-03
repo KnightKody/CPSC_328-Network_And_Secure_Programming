@@ -21,6 +21,53 @@ import struct
 
 BUFFER_SIZE = 4096  # Buffer size for socket communication
 
+#def ErrorChecking(data):
+#    data = data[:data.find(" ")]
+#    match data:
+#        case "exit":
+#            return True
+#        case ""
+    
+#####################################################################################
+#   Function:       ErrorChecking
+#   Description:    Validates whether the incoming string starts with a valid command.
+#
+#   Parameters:     data: The string to validate.
+#
+#   Return Value:   True if the string starts with a valid command, otherwise False.
+#####################################################################################
+def ErrorChecking(data):
+    # Extract the first word before any space
+    command = data.split(" ", 1)[0]  # Splits the string and takes the first part
+    if command == "exit":
+        return True
+    elif command == "cd":
+        return True
+    elif command == "get":
+        return True
+    elif command == "put":
+        return True
+    elif command == "ls":
+        return True
+    elif command == "pwd":
+        return True
+    elif command == "mkdir":
+        return True
+    elif command == "help":
+        return True
+    elif command == "lcd":
+        return True
+    elif command == "lls":
+        return True
+    elif command == "lpwd":
+        return True
+    elif command == "lmkdir":
+        return True
+    else:
+        # If no valid command is matched, return False
+        return False
+
+
 #####################################################################################
 #   Function:       serialize
 #   Description:    Serializes a Python object to JSON format and encodes it to bytes.
