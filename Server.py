@@ -10,104 +10,114 @@
 # Filename:         main.py
 # Purpose:          To handle a client request and devlop the server side with fork implementation for project 5.
 
-import argparse
+import os
 import socket
-import struct
+import threading
 import signal
-import random
-import multiprocessing
+import sys
+from pathlib import Path
 
-#Client = 0
+# Global variables
+clients = []
+running = True
+base_directory = None
 
-# Function name:    Parse
-# Description:      Parse the user arguments feed in by the command line
-# Parameters:       VOID
-# Return value      parse_args() - Arguments from command line
-def Parse():
-    parser = argparse.ArgumentParser(description='Process server request.', add_help=False)
-    parser.add_argument('-p', type=str, nargs="?", required=True, help='<string> (required) port')
-    parser.add_argument('-f', type=str, nargs="?", required=True, help='<string> (required) file to read string data from')
+# Handle SIGINT for graceful shutdown
+def signal_handler(sig, frame):
+    global running
+    running = False
+    print("\n[SERVER] Shutting down in 5 seconds...")
+    for client_socket, _ in clients:
+        try:
+            client_socket.send(b"Server shutting down in 5 seconds.\n")
+        except:
+            pass
+    for t in range(5, 0, -1):
+        print("[SERVER] Shutting down in", t, "...")
+        sys.stdout.flush()
+        #time.sleep(1)
+    for client_socket, _ in clients:
+        client_socket.close()
+    sys.exit(0)
 
-    args = parser.parse_args()
-    return args
+# Handle a client connection
+def handle_client(client_socket, client_address):
+    print("[SERVER] Client connected: ", client_address)
+    # response = b"BEGIN\r\n"
+    # client_socket.sendall(response)
+    while running:
+        try:
+            request = client_socket.recv(1024).decode('utf-8')
+            if not request:
+                break
+            response = process_command(request.strip())
+            client_socket.send(response.encode('utf-8'))
+        except Exception as e:
+            print("[SERVER] Error with client ", client_address, ":", e)
+            break
+    print("[SERVER] Client disconnected: ", client_address)
+    client_socket.close()
 
-# Function name:    Signal_handler
-# Description:      To handle the signal event triggered by a keybord interupt
-# Parameters:       Sig: keybaord interupt, Frame: the defined function
-# Return value      NA
-def signal_handler(Sig, Frame):
-    print()
-    #Sock.close()
-    exit()
-
-# Function name:    Connection
-# Description:      To handle the server request from the client using multithreading / forking
-# Parameters:       SIG: keybaord interupt, frame: the defined function
-# Return value      NA
-def Connection(Client):
+# Process client commands
+def process_command(command):
+    global base_directory
     try:
-        Start = "BEGIN"
-        print("Sending \"BEGIN\"")
-        Client.sendall(Start)
-        connected = True
-        while connected:
-            ParseREPLInput()
-        Number = Client.recv(4)
-        # cite: https://docs.python.org/3/library/struct.html
-        Number = struct.unpack(">I",Number)[0]
-        print("Received "+str(Number))
+        args = command.split()
+        cmd = args[0]
+        if cmd == "ls":
+            path = args[1] if len(args) > 1 else "."
+            full_path = (Path(base_directory) / path).resolve()
+            if base_directory not in str(full_path):
+                return "Access denied."
+            if os.path.isdir(full_path):
+                return "\n".join(os.listdir(full_path))
+            return "Not a directory."
+        elif cmd == "pwd":
+            return str(base_directory)
+        elif cmd == "mkdir":
+            path = args[1]
+            full_path = (Path(base_directory) / path).resolve()
+            if base_directory not in str(full_path):
+                return "Access denied."
+            os.makedirs(full_path, exist_ok=True)
+            return "Directory created."
+        elif cmd == "exit":
+            return "Goodbye!"
+        else:
+            return "Unknown command: " + cmd
+    except Exception as e:
+        return "Error: " + e
 
-        """for x in range(Number):
-            String = Word[random.randint(0,len(Word)-1)]
-            print("Sending string "+str(x+1)+": "+str(String))
-            #cite: https://docs.python.org/3/library/struct.html
-            Send_Data = struct.pack('>H',len(String))+String
-            Client.sendall(Send_Data)"""
-
-        print("Waiting for client to close its write end")
-
-        while True:
-            if Client.recv(1024) == b'':
-                print("Client closed its write end")
-                print("Sending \"END\"")
-                #cite https://docs.python.org/3/library/struct.html
-                Client.sendall(struct.pack('>I',3)[2:] +"END")
-                return
-
-    except socket.error as e:
-        print("Socket Error: "+ str(e))
-    
-    finally:
-        print("Closing Client Connection")
-        Client.close()
-
-# Function name:    main
-# Description:      To fork and run the process
-# Parameters:       NA
-# Return value      NA
 def main():
+    global base_directory
+    """if len(sys.argv) != 5 or sys.argv[1] != "-p" or sys.argv[3] != "-d":
+        print("Usage: fileserver.py -p <port> -d <directory>")
+        return"""
+
+    port = int(sys.argv[2])
+    base_directory = Path(sys.argv[4]).resolve()
+
+    if not os.path.isdir(base_directory):
+        print("Error: ", base_directory, " is not a valid directory.")
+        return
+
     signal.signal(signal.SIGINT, signal_handler)
-    Args = Parse()
-    try:
-        Sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
-    except socket.error as e:
-        print("Socket Creation Failed: " + str(e))
-        exit()
-    
-    try:
-        Sock.bind(('',int(Args.p)))
+    server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server_socket.bind(("0.0.0.0", port))
+    server_socket.listen(5)
+    print("[SERVER] Listening on port", port)
 
-    except:
-        print("Socket Binding Failed")
-        exit()
-    print("Here")
-    Sock.listen(5)
-
-    while True:
-        Conn = Sock.accept()
-        client_process = multiprocessing.Process(target=Connection, args=(Conn[0],Word))
-        client_process.start()
+    while running:
+        try:
+            client_socket, client_address = server_socket.accept()
+            clients.append((client_socket, client_address))
+            client_thread = threading.Thread(target=handle_client, args=(client_socket, client_address))
+            client_thread.start()
+        except Exception as e:
+            print("[SERVER] Error accepting connections: ", e)
+            break
 
 if __name__ == "__main__":
     main()
