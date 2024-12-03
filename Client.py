@@ -1,7 +1,7 @@
 #!/usr/bin/env python3    
 
 import argparse
-import library.py
+import Library
 import socket
 
 # Buffer to handle the start and end request
@@ -21,13 +21,14 @@ def Parse():
 
 
 def Get_Data(Client):
-    '''
     Data = ""
+    '''
     Data_Frag = (Client.recv(4)).decode()
     Data_Frag = (Client.recv(int(Data_Frag))).decode()
     return Data_Frag
     '''
     while(True):
+        print("CHECK 1")
         Data_Frag = (Client.recv(BUFFER_SIZE)).decode()
         Data += Data_Frag
         if Data.endswith("\r\n"):
@@ -52,8 +53,9 @@ def Connection(args):
     command = "start"
     while(command.lower() != "exit"):
         command = input()
-        if(command.ErrorChecking()):
-            Sock.sendall(command.encode())
+        if(Library.ErrorChecking(command)):
+            print("CHECK 2")
+            Sock.send(command.encode())
             Data = Get_Data(Sock)
         else:
             print("Command Not Recognized")
