@@ -1,14 +1,4 @@
-#!/usr/bin/env python3
-
-# Author:           Kody Knight
-# Major:            Computer Science
-# Creation Date:    11/20/2024
-# Due Date:         12/2/2024
-# Course:           CPSC328
-# Prof Name:        Dr. Schwesin
-# Assignment:       #7
-# Filename:         main.py
-# Purpose:          
+#!/usr/bin/env python3    
 
 import argparse
 import struct
@@ -16,9 +6,6 @@ import socket
 
 # Buffer to handle the start and end request
 BUFFER_SIZE = 64
-# Buffer to handle the size of inoming words without main buffer
-BYTE_SIZE = 2
-
 
 # Function name:    Parse
 # Description:      Parse the user arguments feed in by the command line
@@ -31,6 +18,7 @@ def Parse():
 
     args = parser.parse_args()
     return args
+
 
 def Get_Data(Client):
     '''
