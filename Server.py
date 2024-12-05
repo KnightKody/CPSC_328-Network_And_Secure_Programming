@@ -1,133 +1,133 @@
-#!/usr/bin/env python3
-
-# Author:           Kody Knight
-# Major:            Computer Science
-# Creation Date:    11/14/2024
-# Due Date:         11/15/2024
-# Course:           CPSC328
-# Prof Name:        Dr. Schwesin
-# Assignment:       #6
-# Filename:         main.py
-# Purpose:          To handle a client request and devlop the server side with fork implementation for project 5.
-
-import os
 import socket
 import threading
+import os
 import signal
 import sys
-from pathlib import Path
 
-# Global variables
 clients = []
-running = True
-base_directory = None
+root_dir = None
+curr_dir = None
+server_socket = None
 
-# Handle SIGINT for graceful shutdown
-def signal_handler(sig, frame):
-    global running
-    running = False
-    print("\n[SERVER] Shutting down in 5 seconds...")
-    for client_socket, _ in clients:
-        try:
-            client_socket.send(b"Server shutting down in 5 seconds.\n")
-        except:
-            pass
-    for t in range(5, 0, -1):
-        print("[SERVER] Shutting down in", t, "...")
-        sys.stdout.flush()
-        #time.sleep(1)
-    for client_socket, _ in clients:
+def handle_client(client_socket, client_address):
+    os.chdir(os.path.abspath(root_dir))
+    try:
+        #client_socket.send(b"Connected to the server.\nType 'help' for available commands.\r\n")
+        print("Client connected at ", client_address)
+        while True:
+            data = client_socket.recv(1024).decode().strip()
+            if not data:
+                break
+            
+            command = data.split()[0]
+            
+            if command == "pwd":
+                client_socket.send(f"{os.getcwd()}\r\n".encode())
+
+            elif command == "ls":
+                path = data[3:] if len(data) > 3 else "."
+                if os.path.isdir(path):
+                    files = "\n".join(os.listdir(path))
+                    client_socket.send(f"{files}\r\n".encode())
+                else:
+                    client_socket.send(b"Invalid directory\r\n")
+
+            elif command == "cd":
+                path = data[3:] if len(data) > 3 else root_dir
+                try:
+                    if root_dir in path:
+                        os.chdir(os.path.abspath(path))
+                        client_socket.send(b"Directory changed successfully.\r\n")
+                    else:
+                        client_socket.send(b"Invalid Location.\r\n")
+                except FileNotFoundError:
+                    client_socket.send(b"Directory not found.\r\n")
+
+            elif command == "mkdir":
+                path = data[6:]
+                try:
+                    os.makedirs(path)
+                    client_socket.send(b"Directory created successfully.\r\n")
+                except FileExistsError:
+                    client_socket.send(b"Directory already exists.\r\n")
+
+            elif command.startswith("get"):
+                client_socket.send(command.encode())
+                size_data = client_socket.recv(1024).decode().strip()  # Read size first
+                if size_data.isdigit():
+                    size = int(size_data)
+                    data = client_socket.recv(size)  # Read file content based on size
+                    filename = command.split()[1]
+                    with open(filename, "wb") as f:
+                        f.write(data)
+                    print(f"Downloaded {filename}")
+                else:
+                    print("Error:", size_data)  # Handle error messages from the server
+
+            elif command == "put":
+                parts = data.split()
+                remote_path = parts[1] if len(parts) > 1 else "uploaded_file"
+                size = int(client_socket.recv(1024).decode())
+                with open(remote_path, "wb") as f:
+                    f.write(client_socket.recv(size))
+                client_socket.send(b"File uploaded successfully.\r\n")
+
+            elif command == "help":
+                help_text = (
+                    "Commands available:\n"
+                    "pwd - Display current directory\n"
+                    "ls [path] - List files in directory\n"
+                    "cd [path] - Change current directory\n"
+                    "mkdir path - Create a new directory\n"
+                    "get remote-path - Download file from server\n"
+                    "put local-path - Upload file to server\n"
+                    "exit - Quit the session\r\n"
+                )
+                client_socket.send(help_text.encode())
+
+            elif command == "exit":
+                client_socket.send(b"Goodbye!\r\n")
+                break
+
+            else:
+                client_socket.send(b"Command not recognized.\r\n")
+
+    finally:
         client_socket.close()
+
+def shutdown_server(signum, frame):
+    global server_socket
+    for client in clients:
+        try:
+            client.send(b"Server is shutting down in 5 seconds.\n")
+            client.close()
+        except Exception:
+            pass
+    server_socket.close()
     sys.exit(0)
 
-# Handle a client connection
-def handle_client(client_socket, client_address):
-    print("[SERVER] Client connected: ", client_address)
-    # response = b"BEGIN\r\n"
-    # client_socket.sendall(response)
-    while running:
-        try:
-            request = client_socket.recv(1024).decode('utf-8')
-            if not request:
-                break
-            response = process_command(request.strip()) + "\r\n"
-            client_socket.send(response.encode('utf-8'))
-        except Exception as e:
-            print("[SERVER] Error with client ", client_address, ":", e)
-            break
-    print("[SERVER] Client disconnected: ", client_address)
-    client_socket.close()
+def main(port, directory):
+    global root_dir, server_socket
+    root_dir = os.path.abspath(directory)
+    os.chdir(root_dir)
 
-# Process client commands
-def process_command(command):
-    #global base_directory
-    try:
-        args = command.split()
-        cmd = args[0]
-        if cmd == "ls":
-            files = ""
-            directories = ""
-            for item in os.listdir('.'):
-                if os.path.isdir(item):
-                    directories.append(item + " ")
-                elif os.path.isfile(item)
-                    files.append(item + " ")
-            return directories + files
-        elif cmd == "cd":
-            path = args[1] if len(args) > 1 else "."
-            full_path = (Path(base_directory) / path).resolve()
-            if base_directory not in str(full_path):
-                return "Access denied."
-            if os.path.isdir(full_path):
-                os.chdir(path)
-                return "Changed directory."
-        elif cmd == "pwd":
-            return str(base_directory)
-        elif cmd == "mkdir":
-            path = args[1]
-            full_path = (Path(base_directory) / path).resolve()
-            if base_directory not in str(full_path):
-                return "Access denied."
-            os.mkdir(path, exist_ok=True)
-            return "Directory created."
-        elif cmd == "exit":
-            return "Goodbye."
-        else:
-            return "Unknown command: " + cmd
-    except Exception as e:
-        return e
-
-def main():
-    global base_directory
-    """if len(sys.argv) != 5 or sys.argv[1] != "-p" or sys.argv[3] != "-d":
-        print("Usage: fileserver.py -p <port> -d <directory>")
-        return"""
-
-    port = int(sys.argv[2])
-    base_directory = Path(sys.argv[4]).resolve()
-    print(base_directory)
-
-    if not os.path.isdir(base_directory):
-        print("Error: ", base_directory, " is not a valid directory.")
-        return
-
-    signal.signal(signal.SIGINT, signal_handler)
-
+    signal.signal(signal.SIGINT, shutdown_server)
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    server_socket.bind(("0.0.0.0", port))
+    server_socket.bind(("", port))
     server_socket.listen(5)
-    print("[SERVER] Listening on port", port)
+    print(f"Server started on port {port} serving {directory}")
 
-    while running:
-        try:
-            client_socket, client_address = server_socket.accept()
-            clients.append((client_socket, client_address))
-            client_thread = threading.Thread(target=handle_client, args=(client_socket, client_address))
-            client_thread.start()
-        except Exception as e:
-            print("[SERVER] Error accepting connections: ", e)
-            break
+    while True:
+        client_socket, client_address = server_socket.accept()
+        clients.append(client_socket)
+        thread = threading.Thread(target=handle_client, args=(client_socket, client_address))
+        thread.start()
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) != 5:
+        print("Usage: python fileserver.py -p <port> -d <directory>")
+        sys.exit(1)
+
+    port = int(sys.argv[2])
+    directory = sys.argv[4]
+    main(port, directory)
