@@ -45,17 +45,18 @@ def Connection(args):
         print("Socket Failed to connect:",e)
         Sock.close()
         exit()
-    print("Connected Succefully")
-    print(Current_Dir)
+    #print("Connected Succefully")
+    #print(Current_Dir)
     
     command = "start"
     while(command.lower() != "exit"):
-        command = input()
+        command = input("["+Current_Dir+"]$ ")
         if(Library.ErrorChecking(command)):
             if((command.lower()).startswith("lcd")):
                 if(command.find(" ") != -1):
                     if(Root_Dir in command[command.find(" ")+1:]):
                         Current_Dir = command[command.find(" ")+1:]
+                    else:
                         print("Invalid Directory")
                 else:
                     Current_Dir = Root_Dir
@@ -63,6 +64,7 @@ def Connection(args):
             elif((command.lower()).startswith("lmkdir")):
                 try:
                     os.mkdir(command[command.find(" ")+1:])
+                    print("Directory made Successfully")
                 except OSError as error:
                     print(error)
             else:
