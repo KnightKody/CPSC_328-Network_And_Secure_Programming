@@ -232,3 +232,16 @@ def change_directory(base_dir, target_path):
         raise FileNotFoundError(f"Directory not found: {target_path}")
     os.chdir(resolved_path)
     return os.getcwd()
+ 
+def send_directory(client_socket, directory_path):
+    for root, dirs, files in os.walk(directory_path):
+        for name in files + dirs:
+            full_path = os.path.join(root, name)
+            rel_path = os.path.relpath(full_path, directory_path)
+            if os.path.isfile(full_path):
+                client_socket.sendall(f"FILE {rel_path} {os.path.getsize(full_path)}\n".encode())
+                with open(full_path, "rb") as f:
+                    client_socket.sendall(f.read())
+            else:
+                client_socket.sendall(f"DIR {rel_path}\n".encode())
+    client_socket.sendall(b"END\n")
