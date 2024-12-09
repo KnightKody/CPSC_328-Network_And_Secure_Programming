@@ -1,8 +1,11 @@
+#!/usr/bin/env python3
+
 import socket
 import threading
 import os
 import signal
 import sys
+import Library
 
 clients = []
 root_dir = None
@@ -10,10 +13,8 @@ curr_dir = None
 server_socket = None
 
 def handle_client(client_socket, client_address):
-    os.chdir(os.path.abspath(root_dir))
     try:
-        #client_socket.send(b"Connected to the server.\nType 'help' for available commands.\r\n")
-        print("Client connected at ", client_address)
+        client_socket.send(b"Connected to the server.\nType 'help' for available commands.\r\n")
         while True:
             data = client_socket.recv(1024).decode().strip()
             if not data:
@@ -52,17 +53,31 @@ def handle_client(client_socket, client_address):
                     client_socket.send(b"Directory already exists.\r\n")
 
             elif command.startswith("get"):
-                client_socket.send(command.encode())
-                size_data = client_socket.recv(1024).decode().strip()  # Read size first
-                if size_data.isdigit():
-                    size = int(size_data)
-                    data = client_socket.recv(size)  # Read file content based on size
-                    filename = command.split()[1]
-                    with open(filename, "wb") as f:
-                        f.write(data)
-                    print(f"Downloaded {filename}")
+                recur = False
+                if data.find("-R") != -1:
+                    remote_path = data.split()[2]
+                    try:
+                        local_path = data.split()[3]
+                    except:
+                        local_path = curr_dir
+                else: 
+                    print(data.split())
+                    remote_path = data.split()[1]
+                    recur = True
+                    try:
+                        local_path = data.split()[2]
+                    except:
+                        local_path = curr_dir
+                print(remote_path)
+                if os.path.isdir(remote_path):
+                    client_socket.send(b"DIR\r\n")
+                    send_directory(client_socket, remote_path)
+                """elif os.path.isfile(remote_path):
+                    client_socket.send(f"{os.path.getsize(remote_path)}\r\n".encode())
+                    with open(remote_path, "rb") as f:
+                        client_socket.sendall(f.read())"""
                 else:
-                    print("Error:", size_data)  # Handle error messages from the server
+                    client_socket.send(b"ERROR: File not found.\r\n")
 
             elif command == "put":
                 parts = data.split()
@@ -99,7 +114,7 @@ def shutdown_server(signum, frame):
     global server_socket
     for client in clients:
         try:
-            client.send(b"Server is shutting down in 5 seconds.\n")
+            client.send(b"Server is shutting down in 5 seconds.\r\n")
             client.close()
         except Exception:
             pass
@@ -107,10 +122,10 @@ def shutdown_server(signum, frame):
     sys.exit(0)
 
 def main(port, directory):
-    global root_dir, server_socket
+    global curr_dir, server_socket
     root_dir = os.path.abspath(directory)
     os.chdir(root_dir)
-
+    
     signal.signal(signal.SIGINT, shutdown_server)
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server_socket.bind(("", port))
