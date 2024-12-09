@@ -31,6 +31,29 @@ def Get_Data(Client):
             break
     return Data
 
+def receive_directory(Client, local_path, recur):
+    name = Get_Data(Client)
+    while(name != "\0"):
+        if name.find(".") == -1:
+            try:
+                os.mkdir(name)
+                print("Directory made: " + name)
+                if recur:
+                    os.path.chdir(name)
+                    Copy_Dir_Local(Client, name, recur)
+            except:
+                print("Could not make directory")
+            
+        else:
+            File = open(name, "w")
+            File.write(Get_Data(Client))
+            File.close()
+        name = Get_Data(Client)
+        
+
+
+
+
 # Function name:    Connection
 # Description:      Handels the connection and send / revice of data from the socket client and server
 # Parameters:       args - parsed arguments
@@ -87,10 +110,13 @@ def Connection(args):
                 #--------------------------------------#
                 if((command.lower().startswith("get"))):
                     recur = True
-                    if data.find("-R") == -1:
+                    if command.find("-R") == -1:
                         recur = False
                     local_path = Get_Data(Sock)
-                    
+                    local_path = local_path[:-2]
+                    os.mkdir(local_path)
+                    Current_Dir += "/"+local_path
+                    receive_directory(Sock, local_path, recur)
 
                 #--------------------------------------#
                 Data = Get_Data(Sock)
