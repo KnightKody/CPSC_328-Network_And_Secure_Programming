@@ -74,7 +74,12 @@ def Connection(args):
                     else:
                         print(os.listdir(Current_Dir))
                 except:
-                    print("Could not display Current Directory")
+                    print("Could not display Directory")
+            elif((command.lower().startswith("lpwd"))):
+                try:
+                    print(Current_Dir)
+                except:
+                    print("Could not print working directory")
             else:
                 Sock.send(command.encode())
                 Data = Get_Data(Sock)
@@ -83,10 +88,8 @@ def Connection(args):
             print("Command Not Recognized")
 
 # Commands to Implement
-# lls [path] - Display local directory listing of either path or current directory if path is not specified
-# lmkdir path - create local directory specified by path
-# lpwd - print local working dir
-# ls [path] - display a remote directory listing of either path or the current directory if path is not specified
+# get [-R] remote-path [local-path] – Retrieve the remote-path and store it on the local machine. If the local path name is not specified, it is given the same name it has on the remote machine.
+# get -R Current_Dir=remote-path if(!local-path): -> mkdir local-path
 # put [-R] local-path [remote-path] uploda local-path and store it on the remote machine. if remote path not specified, it is given the same name it has on the local machine (if -R then recursively)
             
 
