@@ -6,15 +6,26 @@ import os
 import signal
 import sys
 import Library
+import argparse
 
 clients = []
 root_dir = None
 curr_dir = None
 server_socket = None
 
+def send_directory(client_socket, remote_path):
+    files = os.listdir(remote_path)
+    for file in files:
+        if(os.path.isdir(file)):
+            send_directory(client_socket, file)
+        else:
+            client_socket.send((+"\0").encode())
+    
+
+
 def handle_client(client_socket, client_address):
     try:
-        client_socket.send(b"Connected to the server.\nType 'help' for available commands.\r\n")
+        client_socket.send(b"Connected to the server.\nType 'help' for available commands.\0")
         while True:
             data = client_socket.recv(1024).decode().strip()
             if not data:
@@ -23,34 +34,34 @@ def handle_client(client_socket, client_address):
             command = data.split()[0]
             
             if command == "pwd":
-                client_socket.send(f"{os.getcwd()}\r\n".encode())
+                client_socket.send(f"{os.getcwd()}\0".encode())
 
             elif command == "ls":
                 path = data[3:] if len(data) > 3 else "."
                 if os.path.isdir(path):
                     files = "\n".join(os.listdir(path))
-                    client_socket.send(f"{files}\r\n".encode())
+                    client_socket.send(f"{files}\0".encode())
                 else:
-                    client_socket.send(b"Invalid directory\r\n")
+                    client_socket.send(b"Invalid directory\0")
 
             elif command == "cd":
                 path = data[3:] if len(data) > 3 else root_dir
                 try:
                     if root_dir in path:
                         os.chdir(os.path.abspath(path))
-                        client_socket.send(b"Directory changed successfully.\r\n")
+                        client_socket.send(b"Directory changed successfully.\0")
                     else:
-                        client_socket.send(b"Invalid Location.\r\n")
+                        client_socket.send(b"Invalid Location.\0")
                 except FileNotFoundError:
-                    client_socket.send(b"Directory not found.\r\n")
+                    client_socket.send(b"Directory not found.\0")
 
             elif command == "mkdir":
                 path = data[6:]
                 try:
                     os.makedirs(path)
-                    client_socket.send(b"Directory created successfully.\r\n")
+                    client_socket.send(b"Directory created successfully.\0")
                 except FileExistsError:
-                    client_socket.send(b"Directory already exists.\r\n")
+                    client_socket.send(b"Directory already exists.\0")
 
             elif command.startswith("get"):
                 recur = False
@@ -70,14 +81,16 @@ def handle_client(client_socket, client_address):
                         local_path = curr_dir
                 print(remote_path)
                 if os.path.isdir(remote_path):
-                    client_socket.send(b"DIR\r\n")
-                    send_directory(client_socket, remote_path)
+                    #client_socket.send(b"DIR\0")
+                    client_socket.send((local_path+"\0").encode())
+                    send_directory(client_socket, remote_path) # [Dir name] [file name] [file content] [file name] [file content]
+                else:
+                    client_socket.send(b"ERROR: Directory not found.\0")
+
                 """elif os.path.isfile(remote_path):
-                    client_socket.send(f"{os.path.getsize(remote_path)}\r\n".encode())
+                    client_socket.send(f"{os.path.getsize(remote_path)}\0".encode())
                     with open(remote_path, "rb") as f:
                         client_socket.sendall(f.read())"""
-                else:
-                    client_socket.send(b"ERROR: File not found.\r\n")
 
             elif command == "put":
                 parts = data.split()
@@ -85,7 +98,7 @@ def handle_client(client_socket, client_address):
                 size = int(client_socket.recv(1024).decode())
                 with open(remote_path, "wb") as f:
                     f.write(client_socket.recv(size))
-                client_socket.send(b"File uploaded successfully.\r\n")
+                client_socket.send(b"File uploaded successfully.\0")
 
             elif command == "help":
                 help_text = (
@@ -96,16 +109,16 @@ def handle_client(client_socket, client_address):
                     "mkdir path - Create a new directory\n"
                     "get remote-path - Download file from server\n"
                     "put local-path - Upload file to server\n"
-                    "exit - Quit the session\r\n"
+                    "exit - Quit the session\0"
                 )
                 client_socket.send(help_text.encode())
 
             elif command == "exit":
-                client_socket.send(b"Goodbye!\r\n")
+                client_socket.send(b"Goodbye!\0")
                 break
 
             else:
-                client_socket.send(b"Command not recognized.\r\n")
+                client_socket.send(b"Command not recognized.\0")
 
     finally:
         client_socket.close()
@@ -114,12 +127,20 @@ def shutdown_server(signum, frame):
     global server_socket
     for client in clients:
         try:
-            client.send(b"Server is shutting down in 5 seconds.\r\n")
+            client.send(b"Server is shutting down in 5 seconds.\0")
             client.close()
         except Exception:
             pass
     server_socket.close()
     sys.exit(0)
+
+def Parse():
+    parser = argparse.ArgumentParser(description='Process HTTP request.', add_help=False)
+    parser.add_argument('-d', type=str, nargs="?", required=True, help='<string> (required) Directory')
+    parser.add_argument('-p', type=str, nargs="?", required=True, help='<string> (required) Port')
+
+    args = parser.parse_args()
+    return args
 
 def main(port, directory):
     global curr_dir, server_socket
@@ -139,10 +160,7 @@ def main(port, directory):
         thread.start()
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
-        print("Usage: python fileserver.py -p <port> -d <directory>")
-        sys.exit(1)
-
-    port = int(sys.argv[2])
-    directory = sys.argv[4]
+    args = Parse()
+    port = int(args.p)
+    directory = args.d
     main(port, directory)
