@@ -27,7 +27,7 @@ def Get_Data(Client):
     while(True):
         Data_Frag = (Client.recv(BUFFER_SIZE)).decode()
         Data += Data_Frag
-        if Data.endswith("\r\n"):
+        if Data.endswith("\0"):
             break
     return Data
 
@@ -58,42 +58,48 @@ def Connection(args):
                     if(Root_Dir in command[command.find(" ")+1:]):
                         Current_Dir = command[command.find(" ")+1:]
                     else:
-                        print("Client: Invalid Directory\r\n")
+                        print("Client: Invalid Directory\0")
                 else:
                     Current_Dir = Root_Dir
                 print(Current_Dir)
             elif((command.lower()).startswith("lmkdir")): #Add for when argument is empty; return error
                 try:
                     os.mkdir(command[command.find(" ")+1:])
-                    print("Client: Directory made Successfully\r\n")
+                    print("Client: Directory made Successfully\0")
                 except OSError as error:
-                    print("Client: "+error+"\r\n")
+                    print("Client: "+error+"\0")
             elif((command.lower().startswith("lls"))): # prettify?
-                try:
-                    if(os.path.isdir(command[command.find(" ")+1:])):
-                        print("Client: " + os.listdir(command[command.find(" "):])+"\r\n")
-                    else:
-                        print("Client: " + os.listdir(Current_Dir)+"\r\n")
-                except:
-                    print("Client: Could not display Directory\r\n")
+                if(command.lower() == "lls"):
+                    print("Client: " + str(os.listdir(Current_Dir))+"\0")
+                else:
+                    try:
+                        if(os.path.isdir(command[command.find(" ")+1:])):
+                            print("Client: " + os.listdir(command[command.find(" ")+1:])+"\0")
+                    except:
+                        print("Client: Could not display Directory\0")
             elif((command.lower().startswith("lpwd"))):#WORKS
                 try:
-                    print("Client: "+Current_Dir+"\r\n")
+                    print("Client: "+Current_Dir+"\0")
                 except:
-                    print("Client: Could not print working directory\r\n")
+                    print("Client: Could not print working directory\0")
             else:
                 Sock.send(command.encode())
                 #--------------------------------------#
                 if((command.lower().startswith("get"))):
-                    print()
+                    recur = True
+                    if data.find("-R") == -1:
+                        recur = False
+                    local_path = Get_Data(Sock)
+                    
+
                 #--------------------------------------#
                 Data = Get_Data(Sock)
                 print(Data)
         else:
-            print("Client: Command Not Recognized\r\n")
+            print("Client: Command Not Recognized\0")
 
 # Commands to Implement
-# ADD \r\n to print statements
+# ADD \0 to print statements
 # get [-R] remote-path [local-path] – Retrieve the remote-path and store it on the local machine. If the local path name is not specified, it is given the same name it has on the remote machine.
 # get -R Current_Dir=remote-path if(!local-path): -> mkdir local-path
 # put [-R] local-path [remote-path] uploda local-path and store it on the remote machine. if remote path not specified, it is given the same name it has on the local machine (if -R then recursively)
