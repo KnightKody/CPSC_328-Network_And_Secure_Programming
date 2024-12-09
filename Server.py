@@ -13,18 +13,30 @@ root_dir = None
 curr_dir = None
 server_socket = None
 
-def send_directory(client_socket, remote_path):
-    files = os.listdir(remote_path)
-    for file in files:
-        if(os.path.isdir(file)):
-            send_directory(client_socket, file)
+
+# Function name:    send_directory
+# Description:      
+# Parameters:       
+# Return value      N/A
+def send_directory(client_socket, remote_path, recur):
+    Files = os.listdir(remote_path)
+    for File in Files:
+        print(remote_path,File)
+        if(os.path.isdir(File) and recur == True):
+            client_socket.send(File+"\0")
+            send_directory(client_socket, File, recur)
+            client_socket.send("\0")
         else:
-            client_socket.send((+"\0").encode())
+            client_socket.send((File+"\0").encode())
+            File_Contents = open(File, "r")
+            client_socket.send((File_Contents.read()+"\0").encode())
+            file_Contents.close()
     
 
 
 def handle_client(client_socket, client_address):
     try:
+        curr_dir = root_dir
         client_socket.send(b"Connected to the server.\nType 'help' for available commands.\0")
         while True:
             data = client_socket.recv(1024).decode().strip()
@@ -65,25 +77,27 @@ def handle_client(client_socket, client_address):
 
             elif command.startswith("get"):
                 recur = False
+                local_path = root_dir
                 if data.find("-R") != -1:
                     remote_path = data.split()[2]
                     try:
                         local_path = data.split()[3]
                     except:
-                        local_path = curr_dir
+                        print
                 else: 
-                    print(data.split())
                     remote_path = data.split()[1]
                     recur = True
                     try:
                         local_path = data.split()[2]
                     except:
-                        local_path = curr_dir
-                print(remote_path)
+                        print()
+                print(local_path)
                 if os.path.isdir(remote_path):
-                    #client_socket.send(b"DIR\0")
                     client_socket.send((local_path+"\0").encode())
-                    send_directory(client_socket, remote_path) # [Dir name] [file name] [file content] [file name] [file content]
+                    print("Entering send_directory")
+                    send_directory(client_socket, remote_path, recur)
+                    print("Exiting send_directory")
+                    client_socket.send("\0")
                 else:
                     client_socket.send(b"ERROR: Directory not found.\0")
 
