@@ -247,7 +247,7 @@ def send_directory(client_socket, directory_path):
                 client_socket.sendall(f"DIR {rel_path}\n".encode())
     client_socket.sendall(b"END\n")
 
-    def receive_directory(client_socket, target_path):
+def receive_directory(client_socket, target_path):
     while True:
         metadata = client_socket.recv(1024).decode().strip()
         if metadata == "END":
