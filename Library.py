@@ -18,6 +18,7 @@
 import os
 import json
 import struct
+import socket
 
 BUFFER_SIZE = 4096  # Buffer size for socket communication
 
@@ -245,3 +246,18 @@ def send_directory(client_socket, directory_path):
             else:
                 client_socket.sendall(f"DIR {rel_path}\n".encode())
     client_socket.sendall(b"END\n")
+
+    def receive_directory(client_socket, target_path):
+    while True:
+        metadata = client_socket.recv(1024).decode().strip()
+        if metadata == "END":
+            break
+        meta_parts = metadata.split()
+        if meta_parts[0] == "FILE":
+            file_path = os.path.join(target_path, meta_parts[1])
+            size = int(meta_parts[2])
+            os.makedirs(os.path.dirname(file_path), exist_ok=True)
+            with open(file_path, "wb") as f:
+                f.write(client_socket.recv(size))
+        elif meta_parts[0] == "DIR":
+            os.makedirs(os.path.join(target_path, meta_parts[1]), exist_ok=True)
