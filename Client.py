@@ -67,6 +67,14 @@ def Connection(args):
                     print("Directory made Successfully")
                 except OSError as error:
                     print(error)
+            elif((command.lower().startswith("lls"))):
+                try:
+                    if(os.path.isdir(command[command.find(" ")+1:])):
+                        print(os.listdir(command[command.find(" "):]))
+                    else:
+                        print(os.listdir(Current_Dir))
+                except:
+                    print("Could not display Current Directory")
             else:
                 Sock.send(command.encode())
                 Data = Get_Data(Sock)
@@ -75,7 +83,6 @@ def Connection(args):
             print("Command Not Recognized")
 
 # Commands to Implement
-# lcd [path] - change local directory to path. if path is not specified, then change directory to the local user's home dir
 # lls [path] - Display local directory listing of either path or current directory if path is not specified
 # lmkdir path - create local directory specified by path
 # lpwd - print local working dir
