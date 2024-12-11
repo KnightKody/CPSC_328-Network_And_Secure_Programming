@@ -6,7 +6,7 @@ import socket
 import os
 
 # Buffer to handle the start and end request
-BUFFER_SIZE = 64
+BUFFER_SIZE = 1
 
 
 # Function name:    Parse
@@ -29,33 +29,51 @@ def Get_Data(Client):
         Data += Data_Frag
         if Data.endswith("\0"):
             break
-    return Data
+    return Data[:-1]
 
 
 def receive_directory(Client, local_path, recur):
-    name = Get_Data(Client)
-    print(name)
+    while True:
+        Name = Get_Data(Client)
+        if(Name == "#EOF"):
+            return
+        elif(Name.find(".")):
+            File = open(Name, "w")
+            Contents = Get_Data(Client)
+            if(Contents == "#EOF"):
+                return
+            File.write(Contents)
+            File.close()
+        elif(recur == True):
+            os.mkdir(Name)
+            os.chdir(Name)
+            local_path += "/"+Name
+            receive_directory(Client,local_Path, recur)
+
+
+    '''
     while(name != "\0"):
-        name = name.replace("\0","") # remove null terminator
+        name = Get_Data(Client)
+        if name == "\0":
+            break
+        name = name[:-1] # remove null terminator
+        print(name)
         if name.find(".") == -1:
             try:
                 os.mkdir(name)
                 print("Directory made: " + name)
                 if recur:
                     os.path.chdir(name)
-                    Copy_Dir_Local(Client, name, recur)
+                    receive_directory(Client, name, recur)
             except:
                 print("Could not make directory")   
         else:
-            File = open(name, "w")
-            File_Cont = Get_Data(Client)
-            File.write(File_Cont+"\0")
-            File.close()
-        name = Get_Data(Client)
-        
-
-
-
+            print(name)
+            #File = open(name.replace("\0",""), "w")
+            #File_Cont = Get_Data(Client)
+            #File.write(File_Cont+"\0")
+            #File.close()
+    '''
 
 # Function name:    Connection
 # Description:      Handels the connection and send / revice of data from the socket client and server
@@ -117,16 +135,19 @@ def Connection(args):
                     recur = False
                 print("Recur: ", recur)
                 local_path = Get_Data(Sock)
-                local_path = local_path[:-1] # clean off null terminator
                 local_name = local_path.split("/")[-1]
                 local_path = Current_Dir + "/" + local_name
                 os.mkdir(local_path)
                 os.chdir(local_path)
                 receive_directory(Sock, local_path, recur)
+                print("EXITS")
                 os.chdir(Current_Dir)
                 
-                Data = Get_Data(Sock)
-                print(Data)
+                #Data = Get_Data(Sock)
+                #print(Data)
+            else:
+                Sock.sendall(command.encode())
+                print("Server:\n" + Get_Data(Sock))
         else:
             print("Client: Command Not Recognized\0")
 
