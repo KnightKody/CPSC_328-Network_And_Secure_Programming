@@ -51,7 +51,10 @@ def receive_directory(Client, local_path, recur):
             os.chdir(Name)
             local_path += "/"+Name
             receive_directory(Client,local_path, recur)
-            os.chdir(P)
+            print(P)
+            print(os.getcwd())
+            if (os.path.isdir(P)):
+                os.chdir(P)
 
 
 
