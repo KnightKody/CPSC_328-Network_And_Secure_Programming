@@ -23,7 +23,7 @@ def Parse():
 
 
 def Get_Data(Client):
-    Data = "Server: "
+    Data = ""
     while(True):
         Data_Frag = (Client.recv(BUFFER_SIZE)).decode()
         Data += Data_Frag
@@ -31,9 +31,12 @@ def Get_Data(Client):
             break
     return Data
 
+
 def receive_directory(Client, local_path, recur):
     name = Get_Data(Client)
+    print(name)
     while(name != "\0"):
+        name = name.replace("\0","") # remove null terminator
         if name.find(".") == -1:
             try:
                 os.mkdir(name)
@@ -42,11 +45,11 @@ def receive_directory(Client, local_path, recur):
                     os.path.chdir(name)
                     Copy_Dir_Local(Client, name, recur)
             except:
-                print("Could not make directory")
-            
+                print("Could not make directory")   
         else:
             File = open(name, "w")
-            File.write(Get_Data(Client))
+            File_Cont = Get_Data(Client)
+            File.write(File_Cont+"\0")
             File.close()
         name = Get_Data(Client)
         
@@ -69,7 +72,7 @@ def Connection(args):
         print("Socket Failed to connect:",e)
         Sock.close()
         exit()
-    #print("Connected Succefully")
+    print("Connected Succefully")
     #print(Current_Dir)
     
     command = "start"
@@ -80,6 +83,7 @@ def Connection(args):
                 if(command.find(" ") != -1):
                     if(Root_Dir in command[command.find(" ")+1:]):
                         Current_Dir = command[command.find(" ")+1:]
+                        os.chdir(Current_Dir)
                     else:
                         print("Client: Invalid Directory\0")
                 else:
@@ -101,24 +105,26 @@ def Connection(args):
                     except:
                         print("Client: Could not display Directory\0")
             elif((command.lower().startswith("lpwd"))):#WORKS
+            #/home/students.kutztown.edu/kknig958/CPSC328/HW7/Test
                 try:
                     print("Client: "+Current_Dir+"\0")
                 except:
                     print("Client: Could not print working directory\0")
-            else:
-                Sock.send(command.encode())
-                #--------------------------------------#
-                if((command.lower().startswith("get"))):
-                    recur = True
-                    if command.find("-R") == -1:
-                        recur = False
-                    local_path = Get_Data(Sock)
-                    local_path = local_path[:-2]
-                    os.mkdir(local_path)
-                    Current_Dir += "/"+local_path
-                    receive_directory(Sock, local_path, recur)
-
-                #--------------------------------------#
+            elif(command.lower().startswith("get")):
+                Sock.sendall(command.encode())
+                recur = True
+                if command.find("-R") == -1:
+                    recur = False
+                print("Recur: ", recur)
+                local_path = Get_Data(Sock)
+                local_path = local_path[:-1] # clean off null terminator
+                local_name = local_path.split("/")[-1]
+                local_path = Current_Dir + "/" + local_name
+                os.mkdir(local_path)
+                os.chdir(local_path)
+                receive_directory(Sock, local_path, recur)
+                os.chdir(Current_Dir)
+                
                 Data = Get_Data(Sock)
                 print(Data)
         else:
