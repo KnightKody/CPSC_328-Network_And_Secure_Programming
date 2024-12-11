@@ -28,13 +28,12 @@ def send_directory(client_socket, remote_path, recur):
             print(File,New_Dir)
             send_directory(client_socket, File, recur)
             client_socket.send(("\0").encode())
-        elif(os.path.isfile(File)):
+        if(os.path.isfile(File)):
             print(File)
             client_socket.sendall((File+"\0").encode())
-            File_Contents = open(File, "r")
-            #print(File_Contents.read())
-            client_socket.send((File_Contents.read()+"\0").encode())
-            File_Contents.close()
+            File_Contents = open(File, "r").read()+"\0"
+            print(File_Contents)
+            client_socket.sendall((str(File_Contents)).encode())
         else:
             continue
     
@@ -53,34 +52,34 @@ def handle_client(client_socket, client_address):
             command = data.split()[0]
             
             if command == "pwd":
-                client_socket.send(f"{os.getcwd()}\0".encode())
+                client_socket.sendall(f"{os.getcwd()}\0".encode())
 
             elif command == "ls":
                 path = data[3:] if len(data) > 3 else "."
                 if os.path.isdir(path):
                     files = "\n".join(os.listdir(path))
-                    client_socket.send(f"{files}\0".encode())
+                    client_socket.sendall(f"{files}\0".encode())
                 else:
-                    client_socket.send(b"Invalid directory\0")
+                    client_socket.sendall(b"Invalid directory\0")
 
             elif command == "cd":
                 path = data[3:] if len(data) > 3 else root_dir
                 try:
                     if root_dir in path:
                         os.chdir(os.path.abspath(path))
-                        client_socket.send(b"Directory changed successfully.\0")
+                        client_socket.sendall(b"Directory changed successfully.\0")
                     else:
-                        client_socket.send(b"Invalid Location.\0")
+                        client_socket.sendall(b"Invalid Location.\0")
                 except FileNotFoundError:
-                    client_socket.send(b"Directory not found.\0")
+                    client_socket.sendall(b"Directory not found.\0")
 
             elif command == "mkdir":
                 path = data[6:]
                 try:
                     os.makedirs(path)
-                    client_socket.send(b"Directory created successfully.\0")
+                    client_socket.sendall(b"Directory created successfully.\0")
                 except FileExistsError:
-                    client_socket.send(b"Directory already exists.\0")
+                    client_socket.sendall(b"Directory already exists.\0")
 
             elif command.startswith("get"):
                 recur = False
@@ -102,13 +101,13 @@ def handle_client(client_socket, client_address):
                         local_path = root_dir
                 '''
                 if os.path.isdir(remote_path):
-                    client_socket.send((local_path+"\0").encode())
+                    client_socket.sendall((local_path+"\0").encode())
                     print("Entering send_directory")
                     send_directory(client_socket, remote_path, recur)
                     print("Exiting send_directory")
-                    client_socket.send(("\0").encode())
+                    client_socket.sendall(("#EOF\0").encode())
                 else:
-                    client_socket.send(b"ERROR: Directory not found.\0")
+                    client_socket.sendall(b"ERROR: Directory not found.\0")
 
                 """elif os.path.isfile(remote_path):
                     client_socket.send(f"{os.path.getsize(remote_path)}\0".encode())
@@ -121,7 +120,7 @@ def handle_client(client_socket, client_address):
                 size = int(client_socket.recv(1024).decode())
                 with open(remote_path, "wb") as f:
                     f.write(client_socket.recv(size))
-                client_socket.send(b"File uploaded successfully.\0")
+                client_socket.sendall(b"File uploaded successfully.\0")
 
             elif command == "help":
                 help_text = (
@@ -134,14 +133,14 @@ def handle_client(client_socket, client_address):
                     "put local-path - Upload file to server\n"
                     "exit - Quit the session\0"
                 )
-                client_socket.send(help_text.encode())
+                client_socket.sendall(help_text.encode())
 
             elif command == "exit":
-                client_socket.send(b"Goodbye!\0")
+                client_socket.sendall(b"Goodbye!\0")
                 break
 
             else:
-                client_socket.send(b"Command not recognized.\0")
+                client_socket.sendall(b"Command not recognized.\0")
 
     finally:
         client_socket.close()
@@ -150,7 +149,7 @@ def shutdown_server(signum, frame):
     global server_socket
     for client in clients:
         try:
-            client.send(b"Server is shutting down in 5 seconds.\0")
+            client.sendall(b"Server is shutting down in 5 seconds.\0")
             client.close()
         except Exception:
             pass
