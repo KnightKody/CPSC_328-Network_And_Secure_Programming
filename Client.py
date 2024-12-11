@@ -35,9 +35,10 @@ def Get_Data(Client):
 def receive_directory(Client, local_path, recur):
     while True:
         Name = Get_Data(Client)
-        if(Name == "#EOF"):
+        print(Name)
+        if(Name == "#EOF" or Name == "#EOD"):
             return
-        elif(Name.find(".")):
+        elif(Name.find(".") >= 0):
             File = open(Name, "w")
             Contents = Get_Data(Client)
             if(Contents == "#EOF"):
@@ -45,10 +46,13 @@ def receive_directory(Client, local_path, recur):
             File.write(Contents)
             File.close()
         elif(recur == True):
+            P = local_path
             os.mkdir(Name)
             os.chdir(Name)
             local_path += "/"+Name
-            receive_directory(Client,local_Path, recur)
+            receive_directory(Client,local_path, recur)
+            os.chdir(P)
+
 
 
     '''
