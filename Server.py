@@ -20,7 +20,9 @@ server_socket = None
 def send_directory(client_socket, remote_path, recur):
     Files = os.listdir(remote_path)
     for File in Files:
-        print(remote_path,File, recur)
+        print(remote_path,File,recur)
+        print(repr(File))
+        #print(os.path.isdir(File))
         if(os.path.isdir(File) and recur == True):
             client_socket.send((File+"\0").encode())
             New_Dir = remote_path+"/"+File
@@ -90,19 +92,22 @@ def handle_client(client_socket, client_address):
                     try:
                         local_path = data.split()[3]
                     except:
-                        local_path = root_dir
+                        local_path = remote_path
                 else: 
                     remote_path = data.split()[1]
                     try:
                         local_path = data.split()[2]
                     except:
-                        local_path = root_dir
+                        local_path = remote_path
+                P = os.getcwd()
                 if os.path.isdir(remote_path):
                     print(remote_path, local_path,recur)
+                    os.chdir(remote_path)
                     client_socket.sendall((local_path+"\0").encode())
                     print("Entering send_directory")
                     send_directory(client_socket, remote_path, recur)
                     print("Exiting send_directory")
+                    os.chdir(P)
                     client_socket.sendall(("#EOF\0").encode())
                 else:
                     client_socket.sendall(b"ERROR: Directory not found.\0")
@@ -156,7 +161,7 @@ def shutdown_server(signum, frame):
 
 def Parse():
     parser = argparse.ArgumentParser(description='Process HTTP request.', add_help=False)
-    parser.add_argument('-d', type=str, nargs="?", required=True, help='<string> (required) Directory')
+    parser.add_argument('-d', type=str, nargs="?", default=os.getcwd(), help='<string> (required) Directory')
     parser.add_argument('-p', type=str, nargs="?", required=True, help='<string> (required) Port')
 
     args = parser.parse_args()
