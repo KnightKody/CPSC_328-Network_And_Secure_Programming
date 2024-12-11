@@ -234,30 +234,3 @@ def change_directory(base_dir, target_path):
     os.chdir(resolved_path)
     return os.getcwd()
  
-def send_directory(client_socket, directory_path):
-    for root, dirs, files in os.walk(directory_path):
-        for name in files + dirs:
-            full_path = os.path.join(root, name)
-            rel_path = os.path.relpath(full_path, directory_path)
-            if os.path.isfile(full_path):
-                client_socket.sendall(f"FILE {rel_path} {os.path.getsize(full_path)}\n".encode())
-                with open(full_path, "rb") as f:
-                    client_socket.sendall(f.read())
-            else:
-                client_socket.sendall(f"DIR {rel_path}\n".encode())
-    client_socket.sendall(b"END\n")
-
-def receive_directory(client_socket, target_path):
-    while True:
-        metadata = client_socket.recv(1024).decode().strip()
-        if metadata == "END":
-            break
-        meta_parts = metadata.split()
-        if meta_parts[0] == "FILE":
-            file_path = os.path.join(target_path, meta_parts[1])
-            size = int(meta_parts[2])
-            os.makedirs(os.path.dirname(file_path), exist_ok=True)
-            with open(file_path, "wb") as f:
-                f.write(client_socket.recv(size))
-        elif meta_parts[0] == "DIR":
-            os.makedirs(os.path.join(target_path, meta_parts[1]), exist_ok=True)
