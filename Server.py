@@ -20,19 +20,18 @@ server_socket = None
 def send_directory(client_socket, remote_path, recur):
     Files = os.listdir(remote_path)
     for File in Files:
-        print(remote_path,File)
+        print(remote_path,File, recur)
         if(os.path.isdir(File) and recur == True):
             client_socket.send((File+"\0").encode())
             New_Dir = remote_path+"/"+File
+            print(New_Dir)
             os.chdir(New_Dir)
-            print(File,New_Dir)
-            send_directory(client_socket, File, recur)
-            client_socket.send(("\0").encode())
+            send_directory(client_socket, New_Dir, recur)
+            os.chdir(remote_path)
+            client_socket.send(("#EOD\0").encode())
         if(os.path.isfile(File)):
-            print(File)
             client_socket.sendall((File+"\0").encode())
             File_Contents = open(File, "r").read()+"\0"
-            print(File_Contents)
             client_socket.sendall((str(File_Contents)).encode())
         else:
             continue
@@ -85,22 +84,21 @@ def handle_client(client_socket, client_address):
                 recur = False
                 local_path = root_dir
                 remote_path = data.split()[1]
-                '''
-                if data.find("-R") != -1:
+                if data.find("-R") >= 0:
                     remote_path = data.split()[2]
+                    recur = True
                     try:
                         local_path = data.split()[3]
                     except:
                         local_path = root_dir
                 else: 
                     remote_path = data.split()[1]
-                    recur = True
                     try:
                         local_path = data.split()[2]
                     except:
                         local_path = root_dir
-                '''
                 if os.path.isdir(remote_path):
+                    print(remote_path, local_path,recur)
                     client_socket.sendall((local_path+"\0").encode())
                     print("Entering send_directory")
                     send_directory(client_socket, remote_path, recur)
