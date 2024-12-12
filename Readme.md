@@ -95,23 +95,25 @@ Example:
     
     *   The client establishes a TCP connection to the server using the provided host and port.
         
-    *   The server responds with a "BEGIN" message upon connection.
+    *   The server responds with a "BEGIN" message upon connection. # needs updated
         
 *   **Command Handling**:
     
-    *   The client sends serialized commands to the server (e.g., JSON format).
+    *   The client sends serialized commands to the server (e.g., JSON format). # edit accordingly
         
     *   The server processes commands and responds appropriately (e.g., file transfer, directory operations).
+
+    *   Certain local commands do not send anything to the server and perm
         
 *   **File Transfer**:
     
-    *   Files are transmitted as serialized data with length-prefixed headers for integrity.
+    *   Files are transmitted as encoded data with unique terminators for files and directories.
         
     *   Directories are recursively transferred if the -R flag is used.
         
 *   **Graceful Shutdown**:
     
-    *   The server sends a shutdown message to all connected clients upon receiving a SIGINT signal.
+    *   The server sends the exit message to all connected clients upon receiving a SIGINT signal.
         
     *   Clients display the shutdown message and exit cleanly.
         
@@ -121,7 +123,7 @@ Example:
 
 1.  The server restricts file and directory access to the specified directory and its subdirectories.
     
-2.  All data exchanged between the client and server is serialized and sent as length-prefixed messages.
+2.  All data exchanged between the client and server is encoded and sent as length-prefixed messages.
     
 3.  Both client and server run on the same Python version (Python 3.8+).
     
@@ -176,13 +178,13 @@ Example:
 
 1.  **Connection Setup (Valid)**:
     
-    *   **Input**: -h localhost -p 8080 (client), -p 8080 -d /home/fileserver (server).
+    *   **Input**: -h localhost -p 60000 (client), -p 60000 -d /. (server).
         
-    *   **Expected Output**: Connection established, "BEGIN" received.
+    *   **Expected Output**: Connection established, welcome message recieved.
         
 2.  **Invalid Port**:
     
-    *   **Input**: -h localhost -p invalidPort.
+    *   **Input**: -h localhost -p 01.
         
     *   **Expected Output**: Client displays "Invalid port value."
         
@@ -196,4 +198,11 @@ Example:
     
     *   **Input**: Server receives SIGINT.
         
-    *   **Expected Output**: Clients display "Server shutting down in 5 seconds," then exit.
+    *   **Expected Output**: Clients display "Server shutting down in 5 seconds," then exit gracefully.
+
+**Considerations for the Future**
+---------------------------------
+
+    *   In the future, the devs would like to consider implementing a simpler and more reliable method of 
+    *   file transfer. We propose downloading the files from the host machine to a USB stick, attaching it 
+    *   to a carrier pigeon for transmission, and after delivery it can be uploaded to the client directory.
