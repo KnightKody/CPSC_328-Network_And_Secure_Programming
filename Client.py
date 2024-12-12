@@ -1,14 +1,26 @@
 #!/usr/bin/env python3    
 
+#####################################################################################
+#   Author:         Kody Knight & Ian Beck
+#   Major:          Computer Science
+#   Creation Date:  November 26, 2024
+#   Due Date:       December 12 , 2024
+#   Course:         CPSC 328
+#   Professor:      Schwesinger
+#   Filename:       fileclient.py
+#   Purpose:        
+#       Demonstates the knowledge of the semester as taught by Dr. Schwesinger.
+#       Connects server and client together to send and recieve files
+#####################################################################################
+
 import argparse
 import Library
 import socket
 import os
 from zipfile import ZipFile
 
-# Buffer to handle the start and end request
+# buffer
 BUFFER_SIZE = 1
-
 
 # Function name:    Parse
 # Description:      Parse the user arguments feed in by the command line
@@ -37,11 +49,9 @@ def Connection(args):
         print("Socket Failed to connect:",e)
         Sock.close()
         exit()
-    print("Connected Succefully")
-    #print(Current_Dir)
     
     command = "start"
-    while(command.lower() != "exit"):
+    while(command.lower() != "exit"): # if exit command is sent to or recieved from server terminate connection
         command = input("["+Current_Dir+"]$ ")
         if(Library.ErrorChecking(command)):
             if((command.lower()).startswith("lcd")):
@@ -54,23 +64,24 @@ def Connection(args):
                 else:
                     Current_Dir = Root_Dir
                 print(Current_Dir)
-            elif((command.lower()).startswith("lmkdir")): #Add for when argument is empty; return error
+            elif((command.lower()).startswith("lmkdir")):
                 try:
                     os.mkdir(command[command.find(" ")+1:])
                     print("Client:\nDirectory made Successfully\0")
                 except OSError as error:
                     print("Client:\n"+error+"\0")
-            elif((command.lower().startswith("lls"))): # prettify?
+            elif((command.lower().startswith("lls"))):
                 if(command.lower() == "lls"):
-                    print("Client:\n" + str(os.listdir(Current_Dir))+"\0")
+                    print("Client:\0")
+                    for item in os.listdir(Current_Dir):
+                        print(str(item))
                 else:
                     try:
                         if(os.path.isdir(command[command.find(" ")+1:])):
                             print("Client:\n" + os.listdir(command[command.find(" ")+1:])+"\0")
                     except:
-                        print("Client: Could not display Directory\0")
-            elif((command.lower().startswith("lpwd"))):#WORKS
-            #/home/students.kutztown.edu/kknig958/CPSC328/HW7/Test
+                        print("Client:\nCould not display Directory\0")
+            elif((command.lower().startswith("lpwd"))):
                 try:
                     print("Client:\n"+Current_Dir+"\0")
                 except:
@@ -94,11 +105,9 @@ def Connection(args):
                         local_path = remote_path
                 print(local_path.split("/")[-1])
                 Library.receive_directory(Sock, local_path.split("/")[-1])
-                print("Files transfered from " + remote_path)
+                print("Files transfered from " + remote_path+ "\0")
                 os.chdir(Current_Dir)
-                
-                #Data = Get_Data(Sock)
-                #print(Data)
+
             elif command.startswith("put"):
                 Sock.sendall((command+"\0").encode())
                 recur = False
@@ -119,18 +128,16 @@ def Connection(args):
                         remote_path = local_path
                 print(remote_path.split("/")[-1])
                 Library.send_directory(Sock, remote_path, recur)
-                print ("Directory zipped and sent")
+                print ("Directory zipped and sent\0")
             else:
                 Sock.sendall((command+"\0").encode())
-                print("Server:\n" + Library.Get_Data(Sock))
+                command = Library.Get_Data(Sock)
+                if(command.find("exit") != 1):
+                    print("Server:\n" + command)
+                else:
+                    print("Server:\nUnexpected shutdown.")
         else:
-            print("Client: Command Not Recognized\0")
-
-# Commands to Implement
-# ADD \0 to print statements
-# get [-R] remote-path [local-path] – Retrieve the remote-path and store it on the local machine. If the local path name is not specified, it is given the same name it has on the remote machine.
-# get -R Current_Dir=remote-path if(!local-path): -> mkdir local-path
-# put [-R] local-path [remote-path] uploda local-path and store it on the remote machine. if remote path not specified, it is given the same name it has on the local machine (if -R then recursively)
+            print("Client:\nCommand Not Recognized\0")
             
 
     Sock.close()
