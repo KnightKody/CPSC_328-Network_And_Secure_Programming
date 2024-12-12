@@ -12,7 +12,7 @@ clients = []
 root_dir = ""
 server_socket = None
 
-
+'''
 # Function name:    send_directory
 # Description:      
 # Parameters:       
@@ -37,7 +37,7 @@ def send_directory(client_socket, remote_path, recur):
             client_socket.sendall((str(File_Contents)).encode())
         else:
             continue
-    
+'''
 
 
 def handle_client(client_socket, client_address):
@@ -105,7 +105,7 @@ def handle_client(client_socket, client_address):
                     os.chdir(remote_path)
                     client_socket.sendall((local_path+"\0").encode())
                     print("Entering send_directory")
-                    send_directory(client_socket, remote_path, recur)
+                    Library.send_directory(client_socket, remote_path, recur)
                     print("Exiting send_directory")
                     os.chdir(P)
                     client_socket.sendall(("#EOF\0").encode())

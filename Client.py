@@ -21,7 +21,7 @@ def Parse():
     args = parser.parse_args()
     return args
 
-
+'''
 def Get_Data(Client):
     Data = ""
     while(True):
@@ -30,8 +30,9 @@ def Get_Data(Client):
         if Data.endswith("\0"):
             break
     return Data[:-1]
+'''
 
-
+'''
 def receive_directory(Client, local_path, recur):
     while True:
         Name = Get_Data(Client)
@@ -55,10 +56,10 @@ def receive_directory(Client, local_path, recur):
             print(os.getcwd())
             if (os.path.isdir(P)):
                 os.chdir(P)
+'''
 
 
-
-    '''
+'''
     while(name != "\0"):
         name = Get_Data(Client)
         if name == "\0":
@@ -80,7 +81,7 @@ def receive_directory(Client, local_path, recur):
             #File_Cont = Get_Data(Client)
             #File.write(File_Cont+"\0")
             #File.close()
-    '''
+'''
 
 # Function name:    Connection
 # Description:      Handels the connection and send / revice of data from the socket client and server
@@ -92,7 +93,7 @@ def Connection(args):
     Sock = socket.socket()
     try:
         Sock.connect((args.h, int(args.p)))
-        print(Get_Data(Sock))
+        print(Library.Get_Data(Sock))
     except socket.error as e:
         print("Socket Failed to connect:",e)
         Sock.close()
@@ -141,12 +142,12 @@ def Connection(args):
                 if command.find("-R") == -1:
                     recur = False
                 print("Recur: ", recur)
-                local_path = Get_Data(Sock)
+                local_path = Library.Get_Data(Sock)
                 local_name = local_path.split("/")[-1]
                 local_path = Current_Dir + "/" + local_name
                 os.mkdir(local_path)
                 os.chdir(local_path)
-                receive_directory(Sock, local_path, recur)
+                Library.receive_directory(Sock, local_path, recur)
                 print("EXITS")
                 os.chdir(Current_Dir)
                 
@@ -154,7 +155,7 @@ def Connection(args):
                 #print(Data)
             else:
                 Sock.sendall(command.encode())
-                print("Server:\n" + Get_Data(Sock))
+                print("Server:\n" + Library.Get_Data(Sock))
         else:
             print("Client: Command Not Recognized\0")
 
