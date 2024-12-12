@@ -95,15 +95,13 @@ Example:
     
     *   The client establishes a TCP connection to the server using the provided host and port.
         
-    *   The server responds with a "BEGIN" message upon connection. # needs updated
+    *   The server responds with a "BEGIN" message upon connection.
         
 *   **Command Handling**:
     
     *   The client sends serialized commands to the server (e.g., JSON format). # edit accordingly
         
     *   The server processes commands and responds appropriately (e.g., file transfer, directory operations).
-
-    *   Certain local commands do not send anything to the server and perm
         
 *   **File Transfer**:
     
@@ -178,7 +176,7 @@ Example:
 
 1.  **Connection Setup (Valid)**:
     
-    *   **Input**: -h localhost -p 60000 (client), -p 60000 -d /. (server).
+    *   **Input**: -h localhost -p 8080 (client), -p 8080 -d /home/fileserver  (server).
         
     *   **Expected Output**: Connection established, welcome message recieved.
         
@@ -199,10 +197,3 @@ Example:
     *   **Input**: Server receives SIGINT.
         
     *   **Expected Output**: Clients display "Server shutting down in 5 seconds," then exit gracefully.
-
-**Considerations for the Future**
----------------------------------
-
-    *   In the future, the devs would like to consider implementing a simpler and more reliable method of 
-    *   file transfer. We propose downloading the files from the host machine to a USB stick, attaching it 
-    *   to a carrier pigeon for transmission, and after delivery it can be uploaded to the client directory.

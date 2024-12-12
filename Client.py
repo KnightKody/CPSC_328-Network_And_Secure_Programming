@@ -50,44 +50,51 @@ def Connection(args):
                         Current_Dir = command[command.find(" ")+1:]
                         os.chdir(Current_Dir)
                     else:
-                        print("Client: Invalid Directory\0")
+                        print("Client:\nInvalid Directory\0")
                 else:
                     Current_Dir = Root_Dir
                 print(Current_Dir)
             elif((command.lower()).startswith("lmkdir")): #Add for when argument is empty; return error
                 try:
                     os.mkdir(command[command.find(" ")+1:])
-                    print("Client: Directory made Successfully\0")
+                    print("Client:\nDirectory made Successfully\0")
                 except OSError as error:
-                    print("Client: "+error+"\0")
+                    print("Client:\n"+error+"\0")
             elif((command.lower().startswith("lls"))): # prettify?
                 if(command.lower() == "lls"):
-                    print("Client: " + str(os.listdir(Current_Dir))+"\0")
+                    print("Client:\n" + str(os.listdir(Current_Dir))+"\0")
                 else:
                     try:
                         if(os.path.isdir(command[command.find(" ")+1:])):
-                            print("Client: " + os.listdir(command[command.find(" ")+1:])+"\0")
+                            print("Client:\n" + os.listdir(command[command.find(" ")+1:])+"\0")
                     except:
                         print("Client: Could not display Directory\0")
             elif((command.lower().startswith("lpwd"))):#WORKS
             #/home/students.kutztown.edu/kknig958/CPSC328/HW7/Test
                 try:
-                    print("Client: "+Current_Dir+"\0")
+                    print("Client:\n"+Current_Dir+"\0")
                 except:
-                    print("Client: Could not print working directory\0")
+                    print("Client:\nCould not print working directory\0")
             elif(command.lower().startswith("get")):
-                Sock.sendall(command.encode())
-                recur = True
-                if command.find("-R") == -1:
-                    recur = False
-                print("Recur: ", recur)
-                local_path = Library.Get_Data(Sock)
-                local_name = local_path.split("/")[-1]
-                local_path = Current_Dir + "/" + local_name
-                os.mkdir(local_path)
-                os.chdir(local_path)
-                Library.receive_directory(Sock, local_path, recur)
-                print("EXITS")
+                Sock.sendall((command+"\0").encode())
+                recur = False
+                local_path = os.getcwd()
+                if command.find("-R") >= 0:
+                    recur = True
+                    remote_path = command.split()[2]
+                    try:
+                        local_path = command.split()[3]
+                    except:
+                        local_path = remote_path
+                else: 
+                    remote_path = command.split()[1]
+                    try:
+                        local_path = command.split()[2]
+                    except:
+                        local_path = remote_path
+                print(local_path.split("/")[-1])
+                Library.receive_directory(Sock, local_path.split("/")[-1])
+                print("Files transfered from " + remote_path)
                 os.chdir(Current_Dir)
                 
                 #Data = Get_Data(Sock)
@@ -113,37 +120,9 @@ def Connection(args):
                 print(remote_path.split("/")[-1])
                 Library.send_directory(Sock, remote_path, recur)
                 print ("Directory zipped and sent")
-
-                '''print(remote_path.split("/")[-1])
-                with ZipFile(remote_path.split("/")[-1]+".zip",'w',ZipFile.ZIP_DEFLATED) as zip:
-                    for file in os.listdir(remote_path):
-                        if recur == False:
-                            if(not os.path.isdir(file)):
-                                zip.write(file)
-                        else:
-                            zip.write(file)
-                zip.close()
-                print("All Files zipped successfully")
-                File = open(remote_path+".zip",'r')
-                Sock.sendall((File.read()+"\0").encode())
-                '''
-                """
-                P = os.getcwd()
-                if os.path.isdir(local_path):
-                    print(remote_path, local_path, recur)
-                    os.chdir(local_path)
-                    #Sock.sendall((remote_path+"\0").encode())
-                    print("Entering send_directory")
-                    Library.send_directory(Sock, local_path, recur)
-                    print("Exiting send_directory")
-                    os.chdir(P)
-                    Sock.sendall(("#EOF\0").encode())
-                else:
-                    Sock.sendall(b"ERROR: Directory not found.\0")
-                """
             else:
                 Sock.sendall((command+"\0").encode())
-                print("Server:" + Library.Get_Data(Sock))
+                print("Server:\n" + Library.Get_Data(Sock))
         else:
             print("Client: Command Not Recognized\0")
 
