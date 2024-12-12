@@ -102,59 +102,33 @@ def handle_client(client_socket, client_address):
                         local_path = data.split()[2]
                     except:
                         local_path = remote_path
-                
-                print(remote_path.split("/")[-1])
-                with ZipFile(remote_path.split("/")[-1]+".zip",'w') as zip:
-                    for file in os.listdir(remote_path):
-                        if recur == False:
-                            if(not os.path.isdir(file)):
-                                zip.write(file)
-                        else:
-                            zip.write(file)
-                zip.close()
-                print("All Files zipped successfully")
-                File = open(remote_path+".zip",'r')
-                client_socket.sendall((File.read()+"\0").encode())
-                '''
-                P = os.getcwd()
-                if os.path.isdir(remote_path):
-                    print(remote_path, local_path,recur)
-                    os.chdir(remote_path)
-                    client_socket.sendall((local_path+"\0").encode())
-                    print("Entering send_directory")
-                    Library.send_directory(client_socket, remote_path, recur)
-                    print("Exiting send_directory")
-                    os.chdir(P)
-                    client_socket.sendall(("#EOF\0").encode())
-                else:
-                    client_socket.sendall(b"ERROR: Directory not found.\0")
-                    '''
+                try:
+                    Library.send_directory(client_socket,remote_path.split("/")[-1],local_path,recur)
+                    print("All Files zipped successfully")
+                except:
+                    print("Files could not be zipped")
             elif command.startswith("put"):
-                recur = True
-                P = os.getcwd()
-                if(data.find("-R") == -1):
-                    recur = False
-                    local_path = data.split()[1]
+                local_path = ""
+                remote_path = ""
+                if data.find("-R") >= 0:
+                    local_path = data.split()[2]
+                    recur = True
                     try:
                         remote_path = data.split()[2]
                     except:
                         remote_path = local_path
-                else:
-                    local_path = data.split()[2]
+                else: 
+                    local_path = data.split()[1]
                     try:
                         remote_path = data.split()[3]
                     except:
                         remote_path = local_path
-                Library.receive_directory(client_socket,remote_path.split("/")[-1])
-                '''
-                print(local_path)
-                os.mkdir(local_path.split("/")[-1])
-                os.chdir(local_path.split("/")[-1])
-                print("Start Receiving")
-                Library.receive_directory(client_socket, remote_path, recur)
-                print("Finish Receiving")
-                os.chdir(P)
-                '''
+                try:
+                    Library.receive_directory(client_socket,remote_path.split("/")[-1])
+                    print("Files received and unzipped./")
+                except:
+                    print("Files could not be received properly.")
+                
             elif command == "help":
                 help_text = (
                     "Commands available:\n"
