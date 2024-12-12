@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import socket
+from zipfile import ZipFile
 import threading
 import os
 import signal
@@ -44,9 +45,11 @@ def handle_client(client_socket, client_address):
     global root_dir
     try:
         curr_dir = os.getcwd
+        print("Server Started")
         client_socket.sendall(b"Connected to the server.\nType 'help' for available commands.\0")
         while True:
-            data = client_socket.recv(1024).decode().strip()
+            data = Library.Get_Data(client_socket)
+            print(data)
             if not data:
                 break
             
@@ -99,6 +102,20 @@ def handle_client(client_socket, client_address):
                         local_path = data.split()[2]
                     except:
                         local_path = remote_path
+                
+                print(remote_path.split("/")[-1])
+                with ZipFile(remote_path.split("/")[-1]+".zip",'w') as zip:
+                    for file in os.listdir(remote_path):
+                        if recur == False:
+                            if(not os.path.isdir(file)):
+                                zip.write(file)
+                        else:
+                            zip.write(file)
+                zip.close()
+                print("All Files zipped successfully")
+                File = open(remote_path+".zip",'r')
+                client_socket.sendall((File.read()+"\0").encode())
+                '''
                 P = os.getcwd()
                 if os.path.isdir(remote_path):
                     print(remote_path, local_path,recur)
@@ -111,20 +128,33 @@ def handle_client(client_socket, client_address):
                     client_socket.sendall(("#EOF\0").encode())
                 else:
                     client_socket.sendall(b"ERROR: Directory not found.\0")
-
-                """elif os.path.isfile(remote_path):
-                    client_socket.send(f"{os.path.getsize(remote_path)}\0".encode())
-                    with open(remote_path, "rb") as f:
-                        client_socket.sendall(f.read())"""
-
-            elif command == "put":
-                parts = data.split()
-                remote_path = parts[1] if len(parts) > 1 else "uploaded_file"
-                size = int(client_socket.recv(1024).decode())
-                with open(remote_path, "wb") as f:
-                    f.write(client_socket.recv(size))
-                client_socket.sendall(b"File uploaded successfully.\0")
-
+                    '''
+            elif command.startswith("put"):
+                recur = True
+                P = os.getcwd()
+                if(data.find("-R") == -1):
+                    recur = False
+                    local_path = data.split()[1]
+                    try:
+                        remote_path = data.split()[2]
+                    except:
+                        remote_path = local_path
+                else:
+                    local_path = data.split()[2]
+                    try:
+                        remote_path = data.split()[3]
+                    except:
+                        remote_path = local_path
+                Library.receive_directory(client_socket,remote_path.split("/")[-1])
+                '''
+                print(local_path)
+                os.mkdir(local_path.split("/")[-1])
+                os.chdir(local_path.split("/")[-1])
+                print("Start Receiving")
+                Library.receive_directory(client_socket, remote_path, recur)
+                print("Finish Receiving")
+                os.chdir(P)
+                '''
             elif command == "help":
                 help_text = (
                     "Commands available:\n"

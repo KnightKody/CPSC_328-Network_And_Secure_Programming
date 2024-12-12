@@ -19,8 +19,9 @@ import os
 import json
 import struct
 import socket
+import zipfile
 
-BUFFER_SIZE = 4096  # Buffer size for socket communication
+BUFFER_SIZE = 1  # Buffer size for socket communication
 
 #####################################################################################
 #   Function:       ErrorChecking
@@ -234,50 +235,31 @@ def change_directory(base_dir, target_path):
     os.chdir(resolved_path)
     return os.getcwd()
 
-def send_directory(client_socket, remote_path, recur):
-    Files = os.listdir(remote_path)
-    for File in Files:
-        print(remote_path,File,recur)
-        print(repr(File))
-        #print(os.path.isdir(File))
-        if(os.path.isdir(File) and recur == True):
-            client_socket.send((File+"\0").encode())
-            New_Dir = remote_path+"/"+File
-            print(New_Dir)
-            os.chdir(New_Dir)
-            send_directory(client_socket, New_Dir, recur)
-            os.chdir(remote_path)
-            client_socket.send(("#EOD\0").encode())
-        if(os.path.isfile(File)):
-            client_socket.sendall((File+"\0").encode())
-            File_Contents = open(File, "r").read()+"\0"
-            client_socket.sendall((str(File_Contents)).encode())
-        else:
-            continue
+def send_directory(client_socket, File_Name, path, recur):
+    with zipfile.ZipFile(File_Name,'w',zipfile.ZIP_DEFLATED) as zipf:
+        for root, dirs, files in os.walk(path):
+            for file in files:
+                File_Path = os.path.join(root,file)
+                arcname = os.path.relpath(File_Path, path)
+                zipf.write(File_Path,arcname)
+    Zipped = open(File_Name,'r')
+    client_socket.sendall(Zipped.read()+b"\0")
 
-def receive_directory(Client, local_path, recur):
-    while True:
-        Name = Get_Data(Client)
-        print(Name)
-        if(Name == "#EOF" or Name == "#EOD"):
-            return
-        elif(Name.find(".") >= 0):
-            File = open(Name, "w")
-            Contents = Get_Data(Client)
-            if(Contents == "#EOF"):
-                return
-            File.write(Contents)
-            File.close()
-        elif(recur == True):
-            P = local_path
-            os.mkdir(Name)
-            os.chdir(Name)
-            local_path += "/"+Name
-            receive_directory(Client,local_path, recur)
-            print(P)
-            print(os.getcwd())
-            if (os.path.isdir(P)):
-                os.chdir(P)
+def receive_directory(Client, File_Name):
+    with open(File_Name+".zip",'wb') as zipped_file:
+        zipped_file.write(Get_Zip(Client))
+
+    with zipfile.ZipFile(File_Name+".zip",'r') as zipf:
+        zipf.extractall(File_Name)
+
+def Get_Zip(Client):
+    Data = b""
+    while(True):
+        Data_Frag = (Client.recv(BUFFER_SIZE))
+        Data += Data_Frag
+        if Data.endswith(b"#EOF"):
+            break
+    return Data[:-1]
 
 def Get_Data(Client):
     Data = ""
