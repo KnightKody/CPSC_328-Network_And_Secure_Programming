@@ -125,7 +125,7 @@ def handle_client(client_socket, client_address):
                         remote_path = local_path
                 try:
                     Library.receive_directory(client_socket,remote_path.split("/")[-1])
-                    print("Files received and unzipped./")
+                    print("Files received and unzipped.")
                 except:
                     print("Files could not be received properly.")
                 
