@@ -258,7 +258,7 @@ def receive_directory(Client, File_Name):
 
     with zipfile.ZipFile(File_Name+".zip",'r') as zipf:
         zipf.extractall(File_Name)
-    os.rmdir(File_Name+".zip")
+    os.remove(File_Name+".zip")
 
 def Get_Zip(Client):
     Data = b""
