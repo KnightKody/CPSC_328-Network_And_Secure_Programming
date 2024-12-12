@@ -236,14 +236,18 @@ def change_directory(base_dir, target_path):
     return os.getcwd()
 
 def send_directory(client_socket, path, recur):
-    with zipfile.ZipFile("Temp.zip",'w',zipfile.ZIP_DEFLATED) as zipf:
+    with zipfile.ZipFile("Temp.zip",'w') as zipf:
         for root, dirs, files in os.walk(path):
             for file in files:
-                if(recur == False):
-                    continue
-                File_Path = os.path.join(root,file)
-                arcname = os.path.relpath(File_Path, path)
-                zipf.write(File_Path,arcname)
+                if(recur == True):
+                    File_Path = os.path.join(root,file)
+                    arcname = os.path.relpath(File_Path, path)
+                    zipf.write(File_Path,arcname)
+                elif(recur == False):
+                    if(root == path):
+                        File_Path = os.path.join(root,file)
+                        arcname = os.path.relpath(File_Path, path)
+                        zipf.write(File_Path,arcname)
     Zipped = open("Temp.zip",'rb')
     client_socket.sendall(Zipped.read()+b'#EOF')
     os.remove("Temp.zip")
@@ -254,6 +258,7 @@ def receive_directory(Client, File_Name):
 
     with zipfile.ZipFile(File_Name+".zip",'r') as zipf:
         zipf.extractall(File_Name)
+    os.rmdir(File_Name+".zip")
 
 def Get_Zip(Client):
     Data = b""
@@ -262,7 +267,7 @@ def Get_Zip(Client):
         Data += Data_Frag
         if Data.endswith(b"#EOF"):
             break
-    return Data[:-1]
+    return Data[:-4]
 
 def Get_Data(Client):
     Data = ""
