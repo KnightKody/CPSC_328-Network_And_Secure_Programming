@@ -1,44 +1,21 @@
-# Compiler and flags
-PYTHON = python3
+all: server
 
-# Targets
-CLIENT = fileclient
-SERVER = fileserver
+server:
+	cp Server.py fileserver
+	cp Client.py fileclient
 
-# Source files
-CLIENT_SRC = client.py
-SERVER_SRC = server.py
-LIBRARY_SRC = Library.py
+	chmod u+x fileserver
+	chmod u+x fileclient
 
-# Build the client executable
-$(CLIENT): $(CLIENT_SRC) $(LIBRARY_SRC)
-	@echo "Building $(CLIENT)..."
-	@cp $(CLIENT_SRC) $(CLIENT)
-	@chmod +x $(CLIENT)
-	@echo "$(CLIENT) built successfully!"
+	dos2unix server
+	dos2unix fileclient
 
-# Build the server executable
-$(SERVER): $(SERVER_SRC) $(LIBRARY_SRC)
-	@echo "Building $(SERVER)..."
-	@cp $(SERVER_SRC) $(SERVER)
-	@chmod +x $(SERVER)
-	@echo "$(SERVER) built successfully!"
-
-# Build all
-all: $(CLIENT) $(SERVER)
-
-# Clean temporary files and executables
 clean:
-	@echo "Cleaning up..."
-	@rm -f $(CLIENT) $(SERVER)
-	@echo "Cleanup complete."
+	rm fileserver
+	rm fileclient
+	rm -r __pycache__
 
-# Help command
-help:
-	@echo "Makefile targets:"
-	@echo "  all    - Build both the client and server executables."
-	@echo "  clean  - Remove all built files."
-	@echo "  help   - Show this help message."
+submit:
+	~schwesin/bin/submit cpsc328 project6
 
-# Phony targets
-.PHONY: all clean help
+.PHONY: submit clean

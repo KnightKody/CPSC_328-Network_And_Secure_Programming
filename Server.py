@@ -1,5 +1,18 @@
 #!/usr/bin/env python3
 
+#####################################################################################
+#   Author:         Kody Knight & Ian Beck
+#   Major:          Computer Science
+#   Creation Date:  November 26, 2024
+#   Due Date:       December 12 , 2024
+#   Course:         CPSC 328
+#   Professor:      Schwesinger
+#   Filename:       Server.py
+#   Purpose:        
+#       Demonstates the knowledge of the semester as taught by Dr. Schwesinger.
+#       Connects server and client together to send and recieve files
+#####################################################################################
+
 import socket
 from zipfile import ZipFile
 import threading
@@ -12,34 +25,6 @@ import argparse
 clients = []
 root_dir = ""
 server_socket = None
-
-'''
-# Function name:    send_directory
-# Description:      
-# Parameters:       
-# Return value      N/A
-def send_directory(client_socket, remote_path, recur):
-    Files = os.listdir(remote_path)
-    for File in Files:
-        print(remote_path,File,recur)
-        print(repr(File))
-        #print(os.path.isdir(File))
-        if(os.path.isdir(File) and recur == True):
-            client_socket.send((File+"\0").encode())
-            New_Dir = remote_path+"/"+File
-            print(New_Dir)
-            os.chdir(New_Dir)
-            send_directory(client_socket, New_Dir, recur)
-            os.chdir(remote_path)
-            client_socket.send(("#EOD\0").encode())
-        if(os.path.isfile(File)):
-            client_socket.sendall((File+"\0").encode())
-            File_Contents = open(File, "r").read()+"\0"
-            client_socket.sendall((str(File_Contents)).encode())
-        else:
-            continue
-'''
-
 
 def handle_client(client_socket, client_address):
     global root_dir
@@ -103,7 +88,7 @@ def handle_client(client_socket, client_address):
                     except:
                         local_path = remote_path
                 try:
-                    Library.send_directory(client_socket,remote_path.split("/")[-1],local_path,recur)
+                    Library.send_directory(client_socket,local_path.split("/")[-1],recur)
                     print("All Files zipped successfully")
                 except:
                     print("Files could not be zipped")

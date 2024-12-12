@@ -235,6 +235,18 @@ def change_directory(base_dir, target_path):
     os.chdir(resolved_path)
     return os.getcwd()
 
+#####################################################################################
+#   Author:         Kody Knight & Ian Beck
+#   Major:          Computer Science
+#   Creation Date:  November 26, 2024
+#   Due Date:       December 12 , 2024
+#   Course:         CPSC 328
+#   Professor:      Schwesinger
+#   Filename:       Library.py
+#   Purpose:        
+#       Provides the 
+#####################################################################################
+
 def send_directory(client_socket, path, recur):
     with zipfile.ZipFile("Temp.zip",'w') as zipf:
         for root, dirs, files in os.walk(path):
