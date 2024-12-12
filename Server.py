@@ -30,11 +30,9 @@ def handle_client(client_socket, client_address):
     global root_dir
     try:
         curr_dir = os.getcwd
-        print("Server Started")
         client_socket.sendall(b"Connected to the server.\nType 'help' for available commands.\0")
         while True:
             data = Library.Get_Data(client_socket)
-            print(data)
             if not data:
                 break
             
@@ -141,7 +139,7 @@ def shutdown_server(signum, frame):
     global server_socket
     for client in clients:
         try:
-            client.sendall(b"Server is shutting down in 5 seconds.\0")
+            client.sendall(b"exit\0")
             client.close()
         except Exception:
             pass

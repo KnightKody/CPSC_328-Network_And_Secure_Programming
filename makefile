@@ -7,7 +7,7 @@ server:
 	chmod u+x fileserver
 	chmod u+x fileclient
 
-	dos2unix server
+	dos2unix fileserver
 	dos2unix fileclient
 
 clean:

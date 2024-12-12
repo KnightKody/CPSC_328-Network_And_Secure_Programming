@@ -244,34 +244,52 @@ def change_directory(base_dir, target_path):
 #   Professor:      Schwesinger
 #   Filename:       Library.py
 #   Purpose:        
-#       Provides the 
+#       Provides the send directory call for Put and Get commands using zipfiles, thanks Dr. Schwesinger
 #####################################################################################
 
 def send_directory(client_socket, path, recur):
-    with zipfile.ZipFile("Temp.zip",'w') as zipf:
+    with zipfile.ZipFile("Temp.zip",'w') as zipper:
         for root, dirs, files in os.walk(path):
             for file in files:
                 if(recur == True):
                     File_Path = os.path.join(root,file)
                     arcname = os.path.relpath(File_Path, path)
-                    zipf.write(File_Path,arcname)
+                    zipper.write(File_Path,arcname)
                 elif(recur == False):
                     if(root == path):
                         File_Path = os.path.join(root,file)
                         arcname = os.path.relpath(File_Path, path)
-                        zipf.write(File_Path,arcname)
+                        zipper.write(File_Path,arcname)
     Zipped = open("Temp.zip",'rb')
     client_socket.sendall(Zipped.read()+b'#EOF')
     os.remove("Temp.zip")
+
+#####################################################################################
+#   Author:         Kody Knight & Ian Beck
+#   Major:          Computer Science
+#   Creation Date:  November 26, 2024
+#   Due Date:       December 12 , 2024
+#   Course:         CPSC 328
+#   Professor:      Schwesinger
+#   Filename:       Library.py
+#   Purpose:        
+#       Provides the receive directory call for Put and Get commands using zipfiles, thanks Dr. Schwesinger
+#####################################################################################
 
 def receive_directory(Client, File_Name):
     with open(File_Name+".zip",'wb') as zipped_file:
         zipped_file.write(Get_Zip(Client))
 
-    with zipfile.ZipFile(File_Name+".zip",'r') as zipf:
-        zipf.extractall(File_Name)
+    with zipfile.ZipFile(File_Name+".zip",'r') as zipper:
+        zipper.extractall(File_Name)
     os.remove(File_Name+".zip")
 
+#####################################################################################
+#   Author:         Kody Knight & Ian Beck
+#   return value:   returns byte string of data while removing #EOF for the end of a zip file
+#   Purpose:        
+#       Provides the data for receive_directory using special terminator for bytes
+#####################################################################################
 def Get_Zip(Client):
     Data = b""
     while(True):
@@ -281,6 +299,13 @@ def Get_Zip(Client):
             break
     return Data[:-4]
 
+#####################################################################################
+#   Author:         Kody Knight & Ian Beck
+#   return value:   returns string of data while removing null terminator
+#   Purpose:        
+#       Provides data for all other aspects of the code in client, and server file
+#       using the null terminator due to zip file special byte properties
+#####################################################################################
 def Get_Data(Client):
     Data = ""
     while(True):
