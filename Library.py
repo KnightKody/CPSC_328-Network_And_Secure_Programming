@@ -239,11 +239,14 @@ def send_directory(client_socket, File_Name, path, recur):
     with zipfile.ZipFile(File_Name,'w',zipfile.ZIP_DEFLATED) as zipf:
         for root, dirs, files in os.walk(path):
             for file in files:
+                if(recur == False):
+                    continue
                 File_Path = os.path.join(root,file)
                 arcname = os.path.relpath(File_Path, path)
                 zipf.write(File_Path,arcname)
     Zipped = open(File_Name,'r')
     client_socket.sendall(Zipped.read()+b"\0")
+    os.remove(File_Name)
 
 def receive_directory(Client, File_Name):
     with open(File_Name+".zip",'wb') as zipped_file:
