@@ -4,6 +4,7 @@ import argparse
 import Library
 import socket
 import os
+from zipfile import ZipFile
 
 # Buffer to handle the start and end request
 BUFFER_SIZE = 1
@@ -20,68 +21,6 @@ def Parse():
 
     args = parser.parse_args()
     return args
-
-'''
-def Get_Data(Client):
-    Data = ""
-    while(True):
-        Data_Frag = (Client.recv(BUFFER_SIZE)).decode()
-        Data += Data_Frag
-        if Data.endswith("\0"):
-            break
-    return Data[:-1]
-'''
-
-'''
-def receive_directory(Client, local_path, recur):
-    while True:
-        Name = Get_Data(Client)
-        print(Name)
-        if(Name == "#EOF" or Name == "#EOD"):
-            return
-        elif(Name.find(".") >= 0):
-            File = open(Name, "w")
-            Contents = Get_Data(Client)
-            if(Contents == "#EOF"):
-                return
-            File.write(Contents)
-            File.close()
-        elif(recur == True):
-            P = local_path
-            os.mkdir(Name)
-            os.chdir(Name)
-            local_path += "/"+Name
-            receive_directory(Client,local_path, recur)
-            print(P)
-            print(os.getcwd())
-            if (os.path.isdir(P)):
-                os.chdir(P)
-'''
-
-
-'''
-    while(name != "\0"):
-        name = Get_Data(Client)
-        if name == "\0":
-            break
-        name = name[:-1] # remove null terminator
-        print(name)
-        if name.find(".") == -1:
-            try:
-                os.mkdir(name)
-                print("Directory made: " + name)
-                if recur:
-                    os.path.chdir(name)
-                    receive_directory(Client, name, recur)
-            except:
-                print("Could not make directory")   
-        else:
-            print(name)
-            #File = open(name.replace("\0",""), "w")
-            #File_Cont = Get_Data(Client)
-            #File.write(File_Cont+"\0")
-            #File.close()
-'''
 
 # Function name:    Connection
 # Description:      Handels the connection and send / revice of data from the socket client and server
@@ -153,9 +92,58 @@ def Connection(args):
                 
                 #Data = Get_Data(Sock)
                 #print(Data)
+            elif command.startswith("put"):
+                Sock.sendall((command+"\0").encode())
+                recur = False
+                local_path = os.getcwd()
+                remote_path = local_path
+                if command.find("-R") >= 0:
+                    recur = True
+                    local_path = command.split()[2]
+                    try:
+                        remote_path = command.split()[3]
+                    except:
+                        remote_path = local_path
+                else: 
+                    local_path = command.split()[1]
+                    try:
+                        remote_path = command.split()[2]
+                    except:
+                        remote_path = local_path
+                print(remote_path.split("/")[-1])
+                Library.send_directory(Sock, remote_path, recur)
+                print ("Directory zipped and sent")
+
+                '''print(remote_path.split("/")[-1])
+                with ZipFile(remote_path.split("/")[-1]+".zip",'w',ZipFile.ZIP_DEFLATED) as zip:
+                    for file in os.listdir(remote_path):
+                        if recur == False:
+                            if(not os.path.isdir(file)):
+                                zip.write(file)
+                        else:
+                            zip.write(file)
+                zip.close()
+                print("All Files zipped successfully")
+                File = open(remote_path+".zip",'r')
+                Sock.sendall((File.read()+"\0").encode())
+                '''
+                """
+                P = os.getcwd()
+                if os.path.isdir(local_path):
+                    print(remote_path, local_path, recur)
+                    os.chdir(local_path)
+                    #Sock.sendall((remote_path+"\0").encode())
+                    print("Entering send_directory")
+                    Library.send_directory(Sock, local_path, recur)
+                    print("Exiting send_directory")
+                    os.chdir(P)
+                    Sock.sendall(("#EOF\0").encode())
+                else:
+                    Sock.sendall(b"ERROR: Directory not found.\0")
+                """
             else:
-                Sock.sendall(command.encode())
-                print("Server:\n" + Library.Get_Data(Sock))
+                Sock.sendall((command+"\0").encode())
+                print("Server:" + Library.Get_Data(Sock))
         else:
             print("Client: Command Not Recognized\0")
 
